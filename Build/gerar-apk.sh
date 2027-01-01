@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gera o APK ARM64 de verdade: compila, cria os assets, cozinha em ASTC, empacota e assina. Precisa da Unreal 5.7 com Android.
+# Gera o APK ARM64 de verdade: compila, cria os assets, cozinha em ASTC, empacota e assina. Precisa da Unreal 5.9 com Android.
 #   UE_ROOT                    raiz da engine
 #   CONFIGURACAO=Shipping      ou Development (registra mais, bom para achar erros)
 #   CHAVE, CHAVE_SENHA, CHAVE_NOME   arquivo .keystore, senha e apelido (alias)
@@ -20,41 +20,45 @@ for v in ANDROID_HOME NDKROOT JAVA_HOME; do [ -d "${!v:-/nao-existe}" ] || falha
 
 echo "== 1/4 Compilar o editor do projeto"
 "$ue/Engine/Build/BatchFiles/Linux/Build.sh" RallyUnrealEditor Linux Development -project="$projeto" -waitmutex
+editor="$ue/Engine/Binaries/Linux/UnrealEditor" # no Linux o proprio AutomationTool usa este, sem -Cmd
+[ -x "$editor" ] || falha "O editor nao foi gerado: $editor"
 
 echo "== 2/4 Criar os assets a partir de SourceArt"
 rm -rf "$raiz/Content/Gerado"
-"$ue/Engine/Binaries/Linux/UnrealEditor-Cmd" "$projeto" -run=RallyContent -unattended -nopause -nosplash -nullrhi -stdout -FullStdOutLogOutput
+"$editor" "$projeto" -run=RallyContent -unattended -nopause -nosplash -nullrhi -stdout -FullStdOutLogOutput
 for d in Cars Maps Plants Audio Textures Materials; do
 	[ -n "$(find "$raiz/Content/Gerado/$d" -name '*.uasset' -print -quit 2>/dev/null)" ] || falha "O RallyContent nao criou nada em Content/Gerado/$d."
 done
 
 echo "== 3/4 Cozinhar e empacotar ($configuracao, ASTC, ARM64)"
-# A senha vai num ini temporario, apagado no fim; a linha de comando apareceria no registro.
-ini="$raiz/Config/Android/AndroidEngine.ini"; copia="$(mktemp)"; tinha=""; chave_local="$raiz/Build/Android/ci-temporaria.keystore"
+# -distribution e obrigatorio para o APK sair sem modo de depuracao, e exige uma chave. A Unreal escreve a senha dela em
+# Intermediate/Android/*/gradle.properties; por isso recebe uma chave provisoria, e a verdadeira so passa pelo apksigner, no fim.
+ini="$raiz/Config/Android/AndroidEngine.ini"; copia="$(mktemp)"; tinha=""; provisoria="$raiz/Build/Android/provisoria.keystore"
 mkdir -p "$(dirname "$ini")" "$raiz/Build/Android"
 if [ -f "$ini" ]; then tinha=1; cp "$ini" "$copia"; fi
-limpar() { if [ -n "$tinha" ]; then cp "$copia" "$ini"; else rm -f "$ini"; fi; rm -f "$copia" "$chave_local"; }
+limpar() { if [ -n "$tinha" ]; then cp "$copia" "$ini"; else rm -f "$ini"; fi; rm -f "$copia" "$provisoria"; }
 trap limpar EXIT
-(umask 077; cp "$CHAVE" "$chave_local")
+rm -f "$provisoria"
+"$JAVA_HOME/bin/keytool" -genkeypair -keystore "$provisoria" -storetype PKCS12 -alias provisoria -storepass provisoria -keypass provisoria \
+	-keyalg RSA -keysize 2048 -validity 365 -dname "CN=Rally Provisoria" 2> /dev/null
 {
 	echo
 	echo "[/Script/AndroidRuntimeSettings.AndroidRuntimeSettings]"
-	echo "KeyStore=$(basename "$chave_local")"
-	echo "KeyAlias=$CHAVE_NOME"
-	echo "KeyStorePassword=$CHAVE_SENHA"
-	echo "KeyPassword=$CHAVE_SENHA"
+	echo "KeyStore=$(basename "$provisoria")"
+	echo "KeyAlias=provisoria"
+	echo "KeyStorePassword=provisoria"
+	echo "KeyPassword=provisoria"
 } >> "$ini"
 rm -rf "$raiz/Saida"; mkdir -p "$raiz/Saida"
 "$ue/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$projeto" -noP4 -utf8output -unattended \
 	-platform=Android -cookflavor=ASTC -clientconfig="$configuracao" -distribution \
 	-build -cook -stage -package -pak -iostore -compressed -archive -archivedirectory="$raiz/Saida/pacote"
 limpar; trap - EXIT
-if grep -rqF -- "$CHAVE_SENHA" "$raiz/Saved/StagedBuilds" 2>/dev/null; then falha "A senha da chave foi parar nos arquivos do jogo. APK descartado."; fi
 
 echo "== 4/4 Assinar e conferir"
 mapfile -t apks < <(find "$raiz/Saida/pacote" -name '*.apk' ! -name 'AFS*')
 [ "${#apks[@]}" = 1 ] || falha "Esperava um APK, achei ${#apks[@]}."
-ferramentas="$ANDROID_HOME/build-tools/35.0.1"
+ferramentas="$ANDROID_HOME/build-tools/36.0.0"
 apk="$raiz/Saida/Rally-Unreal-Android.apk"
 "$ferramentas/zipalign" -f -P 16 4 "${apks[0]}" "$apk"
 "$ferramentas/apksigner" sign --ks "$CHAVE" --ks-key-alias "$CHAVE_NOME" --ks-pass env:CHAVE_SENHA --key-pass env:CHAVE_SENHA "$apk"

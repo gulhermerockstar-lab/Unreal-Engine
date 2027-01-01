@@ -4,16 +4,16 @@ Dá para fazer tudo pelo navegador do celular (use o modo "site para computador"
 
 ## Por que não sai só com o GitHub
 
-- O código e as imagens da Unreal são privados da Epic. Em 1/1/2027 a conta usada para criar este projeto não enxergava `EpicGames/UnrealEngine`.
-- As imagens oficiais em Docker, segundo a [tabela do unrealcontainers.com](https://unrealcontainers.com/docs/obtaining-images/image-sources), não trazem o Android.
-- As máquinas comuns do GitHub Actions têm pouco disco e limite de 6 horas por tarefa; compilar a engine nelas não é viável.
+- A engine é privada. Este projeto usa o **seu fork**, `gulhermerockstar-lab/UnrealEngine`, sempre no commit `57158df66100894d30bfab1ef1050c8ca62b4707` (versão 5.9.0).
+- As imagens oficiais em Docker não servem: a receita delas (`Engine/Extras/Containers/Dockerfiles/linux`) usa `HostPlatformOnly=true` sem `WithAndroid=true`, e assim o Android fica de fora.
+- As máquinas comuns do GitHub Actions têm pouco disco e limite de 6 horas por tarefa. Só a fonte com as dependências já ocupa mais de 50 GB, antes de compilar.
 
 ## O que falta
 
 | # | O quê | Onde | Custo |
 |---|---|---|---|
-| 1 | Conta Epic Games ligada ao seu GitHub e convite aceito | epicgames.com, GitHub | grátis |
-| 2 | Token do GitHub para baixar a engine | GitHub | grátis |
+| 1 | Conta Epic ligada ao GitHub, convite aceito e fork da engine | epicgames.com, GitHub | grátis (**já feito**) |
+| 2 | Token do GitHub que leia o seu fork da engine | GitHub | grátis |
 | 3 | Chave de assinatura e 3 segredos | VM e GitHub | grátis |
 | 4 | Máquina Ubuntu na nuvem | Google Cloud, AWS, Azure, Hetzner… | **pago por hora** |
 | 5 | Variável `UE_RUNNER` | GitHub | grátis |
@@ -27,13 +27,26 @@ Dá para fazer tudo pelo navegador do celular (use o modo "site para computador"
 
 ### 2. Token para baixar a engine
 
-GitHub > foto do perfil > **Settings > Developer settings > Personal access tokens > Tokens (classic) > Generate new token**. Marque só **repo** e validade de 7 dias. Ele dá acesso a todos os seus repositórios: digite-o apenas na pergunta do script, não mande em conversa nem guarde em arquivo, e **apague-o** depois do download.
+Se você saiu da organização EpicGames no GitHub, seu fork some: mantenha-se nela.
+
+1. GitHub > foto do perfil > **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
+2. **Repository access > Only select repositories > UnrealEngine**. Em **Permissions > Contents**, marque **Read-only**. Validade: 7 dias.
+3. Se o script responder que o token não lê o fork, crie um **Tokens (classic)** só com **repo**. Esse dá acesso a todos os seus repositórios; por isso é a segunda opção.
+
+Digite o token apenas na pergunta do script, não mande em conversa nem guarde em arquivo, e **apague-o** depois do download.
 
 ### 4. Máquina na nuvem
 
 Ubuntu 22.04 ou 24.04, x86_64. Tamanho sugerido: **16 a 32 núcleos, 64 GB de memória, disco SSD de 500 GB**. Não precisa de placa de vídeo.
 
-Estimativas, **não medidas** neste projeto: de 3 a 10 horas na primeira vez (compilar a engine) e de 1 a 3 horas nas seguintes. Veja o preço por hora no provedor antes de criar e ative um alerta de gastos. **Desligue a máquina quando terminar**; o disco continua sendo cobrado até ser apagado.
+| Conta do disco | Tamanho | Origem |
+|---|---|---|
+| Fonte da engine, com o histórico mínimo | 9 GB | medido |
+| Dependências (`Commit.gitdeps.xml`), tudo | 93 GB (33 GB baixados) | somado do arquivo |
+| Dependências com os cortes do script | 45 GB (14 GB baixados) | somado do arquivo e simulado |
+| Arquivos compilados, Android SDK, cozimento | 150 GB ou mais | **estimativa** |
+
+Tempos, também **estimativas não medidas**: de 3 a 10 horas na primeira vez, porque a parte Android da engine é compilada no primeiro APK, e de 1 a 3 horas nas seguintes. Veja o preço por hora no provedor antes de criar e ative um alerta de gastos. **Desligue a máquina quando terminar**; o disco continua sendo cobrado até ser apagado.
 
 Abra o terminal da máquina pelo navegador (no Google Cloud, botão **SSH**) e rode, como usuário comum:
 
@@ -44,12 +57,13 @@ tmux new -s rally          # continua rodando se o celular desconectar; para vol
 bash rally-unreal/Build/nuvem/preparar-vm.sh
 ```
 
-O script instala JDK 21, Android SDK 35, build-tools 35.0.1 e NDK r27c, baixa e compila a Unreal 5.7, pede o código do runner e fica esperando.
+O script instala JDK 21, Android SDK 36, build-tools 36.0.0 e NDK r27c, baixa e compila a Unreal 5.9, pede o código do runner e fica esperando.
 
 Opções:
 
-- **Já tem uma Unreal 5.7 com Android na máquina?** `UE_ROOT=/pasta/da/engine bash …/preparar-vm.sh`.
-- **`MODO=instalada`** gera também a versão "instalada" da engine com `WithAndroid=true`. Gasta mais disco e tempo. O padrão (`fonte`) compila o Android junto com o jogo.
+- **Já tem uma Unreal 5.9 com Android na máquina?** `UE_ROOT=/pasta/da/engine bash …/preparar-vm.sh`.
+- **`MODO=fonte`** (padrão) compila as ferramentas e o editor com os plugins usados, e o Android junto com o jogo. É o caminho mais curto.
+- **`MODO=instalada`** gera a engine "instalada" com Android. No Linux isso é previsto pela própria Epic: em `InstalledEngineBuild.xml`, o passo **Make Installed Build Linux** inclui o alvo Android quando `WithAndroid=true` (com `HostPlatformOnly=true` o padrão é `false`). Compila todos os módulos, para `arm64` e `x64`, então gasta bem mais disco e horas; só compensa se for usar a engine em vários projetos.
 
 ### 3. Chave de assinatura
 

@@ -5,8 +5,8 @@ set -euo pipefail
 apk="${1:?informe o APK}"
 falha() { echo "::error::APK recusado: $*" >&2; exit 1; }
 [ -s "$apk" ] || falha "arquivo nao existe: $apk"
-f="${ANDROID_HOME:?defina ANDROID_HOME}/build-tools/35.0.1"
-[ -x "$f/aapt2" ] || falha "faltam as build-tools 35.0.1 em $ANDROID_HOME"
+f="${ANDROID_HOME:?defina ANDROID_HOME}/build-tools/36.0.0"
+[ -x "$f/aapt2" ] || falha "faltam as build-tools 36.0.0 em $ANDROID_HOME"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
 tamanho=$(stat -c %s "$apk")
@@ -40,7 +40,7 @@ dados=$(awk '/\.(pak|ucas)$/ {s += $1} END {printf "%d", s}' "$tmp/dados")
 "$f/zipalign" -c -P 16 4 "$apk" || falha "desalinhado"
 "$f/apksigner" verify --verbose --print-certs "$apk" > "$tmp/assinatura" || falha "assinatura invalida"
 grep -qE 'v2 scheme.*true|v3 scheme.*true' "$tmp/assinatura" || falha "falta a assinatura v2/v3"
-if grep -qi 'CN=Android Debug' "$tmp/assinatura"; then falha "assinado com a chave de teste"; fi
+if grep -qiE 'CN=(Android Debug|Rally Provisoria)' "$tmp/assinatura"; then falha "assinado com a chave de teste"; fi
 
 {
 	echo "Pacote: $pacote $(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" "$tmp/ficha" | head -1)"

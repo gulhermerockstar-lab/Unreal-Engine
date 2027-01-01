@@ -9,8 +9,8 @@
  * Se M_<nome> nao existir, ele tenta o nome sem o que vem depois de "_" (Planta_Galho -> Planta) e avisa no log.
  *
  * Nomes que aparecem nas secoes das malhas exportadas, e o que cada vertice traz (cor do vertice ja e o valor cru/linear):
- *  Carro            uv0.x: 0 cor propria, 1 recebe a pintura, 2 recebe a cor das rodas; uv0.y: codigo do material (ver docs/ARQUITETURA.md;
- *                   do interior: 9 forro, 10 mostradores, 11 espelho, 12 tela, 13 couro).
+ *  Carro            uv0.x: 0 cor propria, 1 recebe a pintura, 2 recebe a cor das rodas; uv0.y: codigo do material (CarMeshes.cs).
+ *  Interior         cabine, volante e piloto: mesmos dados, mais os codigos 9 forro, 10 mostradores, 11 espelho, 12 tela, 13 couro.
  *  Vidro            mesmos dados; so as janelas da carroceria de perto.
  *  Chao             terreno. cor: R gelo/lama, G oclusao, B pista batida, A primeiro chao (1-A = segundo, Blend*). uv0 = (x, z) em metros.
  *  Estrada          igual ao Chao, com uv0 = (afastamento lateral, distancia) em metros. Ruas da cidade tambem usam este.

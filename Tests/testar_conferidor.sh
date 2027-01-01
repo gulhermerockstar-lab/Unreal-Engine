@@ -4,7 +4,7 @@
 set -euo pipefail
 raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 base="$(mktemp -d)"
-ferramentas="$base/sdk/build-tools/35.0.1"; mkdir -p "$ferramentas"
+ferramentas="$base/sdk/build-tools/36.0.0"; mkdir -p "$ferramentas"
 export ANDROID_HOME="$base/sdk"
 ln -s "$(command -v aapt2)" "$ferramentas/aapt2"
 ln -s "$(command -v apksigner)" "$ferramentas/apksigner"
@@ -22,7 +22,7 @@ E
 aapt package -f -I "${ANDROID_JAR:-/usr/share/android-framework-res/framework-res.apk}" -M "$base/AndroidManifest.xml" -F "$base/base.apk"
 echo 'int f(void) { return 1; }' > "$base/a.c"
 aarch64-linux-gnu-gcc -shared -o "$base/lib.so" "$base/a.c"
-for dono in "boa:CN=Rally" "teste:CN=Android Debug"; do
+for dono in "boa:CN=Rally" "teste:CN=Android Debug" "provisoria:CN=Rally Provisoria"; do
 	keytool -genkeypair -keystore "$base/${dono%%:*}.ks" -alias rally -storepass "$senha" -keypass "$senha" -keyalg RSA -validity 99 -dname "${dono#*:}" 2> /dev/null
 done
 
@@ -48,6 +48,7 @@ caso sem_engine       "arquiteturas: ''"    45  0 ""                 boa &
 caso com_x86          "arquiteturas"        45  0 "arm64-v8a x86_64" boa &
 caso sem_assinatura   "assinatura invalida" 45  0 arm64-v8a          nada &
 caso chave_de_teste   "chave de teste"      45  0 arm64-v8a          teste &
+caso chave_provisoria "chave de teste"      45  0 arm64-v8a          provisoria &
 wait
 caso estrutura_valida aceito                45  0 arm64-v8a          boa
 echo "pasta temporaria: $base"

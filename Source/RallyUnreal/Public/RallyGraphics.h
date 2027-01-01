@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Containers/Ticker.h"
+#include "Rally/Quality.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "RallyGraphics.generated.h"
 
@@ -35,9 +37,12 @@ public:
 private:
 	bool Tick(float Dt);
 	void Apply();
+	void ApplyPace();
 	FTSTicker::FDelegateHandle Ticker;
+	FDelegateHandle ThermalHandle;
+	rally::AutoQuality Auto;
 	ERallyTier Current = ERallyTier::Medium;
 	bool bAutomatic = true;
-	int32 TargetFps = 60;
-	float SmoothedFps = 60.f, SmoothedMs = 16.7f, Slow = 0.f, ResolutionScale = 100.f;
+	int32 TargetFps = 60, DeviceFps = 60, WantedFps = 0, Thermal = -1; // WantedFps 0 = o do aparelho
+	float SmoothedFps = 60.f, SmoothedMs = 16.7f;
 };

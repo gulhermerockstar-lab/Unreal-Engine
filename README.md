@@ -1,8 +1,8 @@
 # Rally Unreal
 
-Rally em 3D para Android, recriado na **Unreal Engine 5.7** a partir do [Rally Car](https://github.com/gulhermerockstar-lab/rally-car), que foi feito em Unity e não é alterado por este projeto.
+Rally em 3D para Android, recriado na **Unreal Engine 5.9** a partir do [Rally Car](https://github.com/gulhermerockstar-lab/rally-car), que foi feito em Unity e não é alterado por este projeto.
 
-> **Ainda não existe APK.** O código está escrito, mas não foi compilado na Unreal: falta o acesso à engine. O que falta está em [docs/COMPILAR.md](docs/COMPILAR.md); o que foi e o que não foi testado, em [docs/TESTES.md](docs/TESTES.md).
+> **Ainda não existe APK.** O código está escrito, mas não foi compilado na Unreal: falta uma máquina grande o bastante para compilar a engine. O que falta está em [docs/COMPILAR.md](docs/COMPILAR.md); o que foi e o que não foi testado, em [docs/TESTES.md](docs/TESTES.md).
 
 ## Como as partes se ligam
 

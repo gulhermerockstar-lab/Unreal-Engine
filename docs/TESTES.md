@@ -8,9 +8,10 @@
 | Exportação do jogo original | <!--EXPORTACAO-->PREENCHER |
 | Conferência do projeto (`checar_projeto.py`) | <!--PROJETO-->PREENCHER |
 | Fluxos do GitHub e scripts | Sintaxe conferida com actionlint e shellcheck; **nunca executados por inteiro** |
-| Conferidor de APK (`Tests/testar_conferidor.sh`) | 7 de 7: recusa pacote pequeno, sem dados, sem a engine, com x86, sem assinatura e com chave de teste; aceita a estrutura certa. Usa pacotes de mentira criados só para este teste |
+| Conferidor de APK (`Tests/testar_conferidor.sh`) | 8 de 8: recusa pacote pequeno, sem dados, sem a engine, com x86, sem assinatura e com chave de teste ou provisória; aceita a estrutura certa. Usa pacotes de mentira criados só para este teste |
 | Parada sem engine (`achar-engine.sh`) e criação da chave | Rodados: param com erro claro, não sobrescrevem a chave |
-| Compilação na Unreal 5.7 | **Não feita**: sem acesso à engine |
+| Comandos de build | Conferidos lendo a fonte da 5.9 (commit `57158df`); a lista de dependências cortadas foi simulada com a ferramenta da própria engine (`--dry-run`: 97.024 de 130.240 arquivos) |
+| Compilação na Unreal 5.9 | **Não feita**: a fonte está disponível, mas falta máquina com disco e tempo para compilá-la |
 | Criação dos assets (`-run=RallyContent`) | **Não feita** |
 | APK, assinatura, instalação | **Não existe APK** |
 | Emulador e POCO X7 Pro | **Não testado** |

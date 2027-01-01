@@ -6,7 +6,6 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/Texture2D.h"
 #include "Materials/Material.h"
-#include "Materials/MaterialExpressionAppendVector.h"
 #include "Materials/MaterialExpressionCameraVectorWS.h"
 #include "Materials/MaterialExpressionCollectionParameter.h"
 #include "Materials/MaterialExpressionCustom.h"
@@ -17,7 +16,7 @@
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "Materials/MaterialExpressionTime.h"
-#include "Materials/MaterialExpressionTruncateLWC.h"
+#include "Materials/MaterialExpressionUtils.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
 #include "Materials/MaterialExpressionVertexColor.h"
 #include "Materials/MaterialExpressionVertexInterpolator.h"
@@ -75,7 +74,7 @@ UTexture2D* FindTexture(const TCHAR* Name)
 	if (UTexture2D* T = LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
 		const bool bColor = !IsData(Name), bSky = FString(Name).StartsWith(TEXT("Ceu_"));
-		const TextureAddress Down = bSky ? TA_Clamp : T->AddressY;
+		const TextureAddress Down = bSky ? TA_Clamp : T->AddressY.GetValue();
 		if (bool(T->SRGB) != bColor || T->CompressionSettings != TC_Default || T->AddressY != Down)
 		{
 			T->Modify();
@@ -134,6 +133,8 @@ public:
 		Material = NewAsset<UMaterial>(Name);
 		UMaterialEditingLibrary::DeleteAllMaterialExpressions(Material);
 		Material->bTangentSpaceNormal = false; // as normais saem prontas, no espaco do mundo
+		// No celular MaterialFloat e de 16 bits: nao guarda a distancia na pista nem as medidas do carro em centimetros.
+		Material->FloatPrecisionMode = MFPM_Full_MaterialExpressionOnly;
 	}
 
 	template <class T>
@@ -157,18 +158,14 @@ public:
 		auto* E = Node<UMaterialExpressionVectorParameter>();
 		E->ParameterName = Name;
 		E->DefaultValue = Default;
-		// A saida 0 e so RGB: junta o alfa (saida 4) para o codigo receber as quatro.
-		auto* Four = Node<UMaterialExpressionAppendVector>();
-		Four->A.Connect(0, E);
-		Four->B.Connect(4, E);
-		return {Name, Four, 0};
+		return {Name, E, 5}; // saidas: RGB, R, G, B, A, RGBA
 	}
 	FPin Texture(const TCHAR* Name, const TCHAR* Asset)
 	{
 		auto* E = Node<UMaterialExpressionTextureObjectParameter>();
 		E->ParameterName = Name;
 		E->Texture = FindTexture(Asset);
-		E->SamplerType = UMaterialExpressionTextureBase::GetSamplerTypeForTexture(E->Texture);
+		E->SamplerType = MaterialExpressionUtils::GetSamplerTypeForTexture(E->Texture);
 		return {Name, E, 0};
 	}
 	FPin Global(const TCHAR* Name)
@@ -186,14 +183,7 @@ public:
 		return {Name, E, 0};
 	}
 	FPin Time() { return {TEXT("Tempo"), Node<UMaterialExpressionTime>(), 0}; }
-	/** A posicao do mundo vem em duas partes (LWC); os mapas cabem em um float com folga. */
-	FPin World()
-	{
-		auto* Wide = Node<UMaterialExpressionWorldPosition>();
-		auto* Plain = Node<UMaterialExpressionTruncateLWC>();
-		Plain->Input.Connect(0, Wide);
-		return {TEXT("Mundo"), Plain, 0};
-	}
+	FPin World() { return {TEXT("Mundo"), Node<UMaterialExpressionWorldPosition>(), 0}; } // o no Custom recebe float3 (e LWCMundo, sem uso)
 	FPin Normal() { return {TEXT("NormalM"), Node<UMaterialExpressionVertexNormalWS>(), 0}; }
 	FPin View() { return {TEXT("Olho"), Node<UMaterialExpressionCameraVectorWS>(), 0}; }
 	FPin Instance(const TCHAR* Name, int32 Index)
@@ -251,27 +241,22 @@ public:
 			Define.DefineValue = TEXT("1");
 			C->AdditionalDefines.Add(Define);
 		}
-		// O mesmo que UMaterialExpressionCustom::RebuildOutputs, que o modulo Engine nao exporta.
 		C->AdditionalOutputs.Reset();
-		C->Outputs.Reset();
-		C->Outputs.Add(FExpressionOutput(Outs.Num() ? TEXT("return") : TEXT("")));
 		for (const FOut& O : Outs)
 		{
 			FCustomOutput Extra;
 			Extra.OutputName = O.Name;
 			Extra.OutputType = O.Type;
 			C->AdditionalOutputs.Add(Extra);
-			C->Outputs.Add(FExpressionOutput(O.Name));
 		}
-		C->bShowOutputNameOnPin = Outs.Num() > 0;
+		C->RebuildOutputs(); // saida 0 = valor devolvido, depois as outras na ordem
 		Plug(Main, C, 0);
 		for (int32 I = 0; I < Outs.Num(); ++I) Plug(Outs[I].Property, C, I + 1);
 	}
 
 	void Finish(bool bInstanced)
 	{
-		bool bRecompile = false;
-		if (bInstanced) Material->SetMaterialUsage(bRecompile, MATUSAGE_InstancedStaticMeshes);
+		if (bInstanced) Material->SetMaterialUsage(MATUSAGE_InstancedStaticMeshes);
 		Material->PreEditChange(nullptr);
 		Material->PostEditChange();
 		SaveAsset(Material);
@@ -337,7 +322,7 @@ void AddBroken(FBuilder& B)
 	auto* E = B.Node<UMaterialExpressionTextureObjectParameter>();
 	E->ParameterName = TEXT("Quebradas");
 	E->Texture = LoadObject<UTexture2D>(nullptr, TEXT("/Engine/EngineResources/Black.Black"));
-	E->SamplerType = UMaterialExpressionTextureBase::GetSamplerTypeForTexture(E->Texture);
+	E->SamplerType = MaterialExpressionUtils::GetSamplerTypeForTexture(E->Texture);
 	B.Code(BrokenCode, CMOT_Float3, MP_WorldPositionOffset, {}, {B.Uv(TEXT("Peca"), 1), {TEXT("Quebradas"), E, 0}});
 }
 

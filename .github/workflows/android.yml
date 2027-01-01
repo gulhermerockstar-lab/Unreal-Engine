@@ -1,4 +1,4 @@
-# Gera o APK com a Unreal Engine 5.7 e publica no GitHub Releases.
+# Gera o APK com a Unreal Engine 5.9 e publica no GitHub Releases.
 # Precisa de uma máquina com a engine (Build/nuvem/preparar-vm.sh) e dos segredos da chave: docs/COMPILAR.md.
 # Nunca adicione pull_request aqui: código de estranhos rodaria na sua máquina.
 name: APK Android
@@ -57,7 +57,15 @@ jobs:
     runs-on: [self-hosted, "${{ vars.UE_RUNNER }}"]
     timeout-minutes: 720
     steps:
+      # Com a engine de código-fonte, o Android dela é compilado dentro de Intermediate do projeto (UBT: alvo monolítico = ambiente
+      # próprio). Por isso a limpeza guarda essas pastas: apagá-las custaria horas em cada execução.
       - uses: actions/checkout@v6
+        with:
+          clean: false
+      - name: Limpar o resto
+        run: |
+          git reset --hard --quiet
+          git clean -ffdxq -e /Intermediate -e /Binaries -e /DerivedDataCache
       - uses: actions/download-artifact@v7
         with:
           name: conteudo

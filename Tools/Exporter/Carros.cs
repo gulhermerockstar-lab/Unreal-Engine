@@ -22,9 +22,9 @@ public static class Carros
             new Malha().Juntar(near.Wheel(1), "Carro").Gravar(dir + "_WheelR");
             new Malha().Juntar(far.Wheel(-1), "Carro").Gravar(dir + "_WheelLLod");
             new Malha().Juntar(far.Wheel(1), "Carro").Gravar(dir + "_WheelRLod");
-            new Malha().Juntar(near.Interior(), "Carro").Gravar(dir + "_Interior");
-            new Malha().Juntar(CarMeshes.SteeringWheel(CarMeshes.WheelOf(s)), "Carro").Gravar(dir + "_SteeringWheel");
+            new Malha().Juntar(near.Interior(), "Interior").Gravar(dir + "_Interior");
+            new Malha().Juntar(CarMeshes.SteeringWheel(CarMeshes.WheelOf(s)), "Interior").Gravar(dir + "_SteeringWheel");
         }
-        if (part == 0) new Malha().Juntar(CarMeshes.Driver(), "Carro").Gravar("Cars/Piloto");
+        if (part == 0) new Malha().Juntar(CarMeshes.Driver(), "Interior").Gravar("Cars/Piloto");
     }
 }

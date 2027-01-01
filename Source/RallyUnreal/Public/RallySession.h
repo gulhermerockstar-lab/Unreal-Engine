@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Tickable.h"
+#include "Rally/CarLook.h"
+#include "Rally/CarParts.h"
 #include "Rally/RaceProgress.h"
 #include "Rally/DriftScore.h"
 #include "Rally/AiDriver.h"
@@ -67,22 +69,57 @@ public:
 	virtual UWorld* GetTickableGameObjectWorld() const override { return GetWorld(); }
 
 private:
-	struct FRacer { TUniquePtr<rally::RaceProgress> Progress; TUniquePtr<rally::AiDriver> Driver; FString Name; float Stuck = 0.f; float Hold = 0.f; };
+	struct FRacer
+	{
+		TUniquePtr<rally::RaceProgress> Progress;
+		TUniquePtr<rally::AiDriver> Driver; // nulo no carro do jogador ate a chegada
+		rally::Nature Nature;
+		FString Name;
+		int32 Row = 0;
+		float Limp = 0.f;                   // ha quanto tempo anda quebrado
+	};
+	/** O que fazer quando o mapa terminar de carregar. */
+	enum class EGoal : uint8 { None, Menu, Race };
 
-	UPROPERTY() TArray<TObjectPtr<ARallyCar>> Cars;
+	UPROPERTY() TArray<TObjectPtr<ARallyCar>> Cars; // 0 = jogador
 	UPROPERTY() TObjectPtr<ARallyWorld> World;
 	UPROPERTY() TObjectPtr<ARallyCamera> Camera;
-	TArray<FRacer> Racers_;
+	TArray<FRacer> Field;
 	TSharedPtr<const rally::Track> Track;
 	rally::DriftScore DriftPoints;
-	ERallyState CurrentState = ERallyState::Loading;
+	rally::NetRandom Dice{1};
+	ERallyState CurrentState = ERallyState::Loading, BeforePause = ERallyState::Racing;
+	EGoal Goal = EGoal::None;
 	float Loading = 0.f, CountdownLeft = 0.f, PlayerDraft = 0.f;
-	int32 PlayerPosition = 1, LapCount = 1, EarnedCoins = 0;
-	bool bFree = false, bRecord = false, bHelp = false;
+	float Cooldown = 0.f, Overturned = 0.f, Stuck = 0.f, Lost = 0.f, Ghost = 0.f;
+	int32 PlayerPosition = 1, LapCount = 1, EarnedCoins = 0, MapIndex = 0, RivalCount = 0;
+	TArray<int32> Pool, Force, Called; // sorteios desta largada
+	bool bFree = false, bRecord = false, bHelp = false, bContact = true;
 
 	void SetState(ERallyState Next);
-	void SpawnCars(int32 Rivals, bool bMenu);
+	void Say(const FString& Text) { OnMessage.Broadcast(Text); }
+	void Beep(const TCHAR* Name, float Volume) const;
+	bool OpenMap();
+	void Load();
+	ARallyCar* NewCar();
+	void DressPlayer(int32 CarIndex);
+	void AddRival(int32 K);
+	void Leave(int32 Keep);
+	TArray<int32> Shuffle(int32 Count);
+	void Line();
 	void TickRace(float Dt);
-	void TickContacts(float Dt);
+	void Steer(int32 I, float Dt);
+	void Drafts(float Dt);
+	void Watch(float Dt);
+	void Passed(int32 Checkpoint);
 	void Finish();
+	void Place();
+	bool Clear(int32 I, float At) const;
+	bool Sunk(int32 I) const;
+	void Put(int32 I, float At);
+	void Back(int32 I);
+	void BackFree();
+	void Settle();
+	void Exploded(ARallyCar* Which);
+	void PlayerHit(float Speed, const FVector& Point);
 };

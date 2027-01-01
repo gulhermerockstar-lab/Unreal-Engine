@@ -1,6 +1,6 @@
 # Arquitetura do Rally Unreal
 
-Alvo: **Unreal Engine 5.7**, Android ARM64, Vulkan (renderizador Mobile), C++ sem Blueprints.
+Alvo: **Unreal Engine 5.9**, Android ARM64, Vulkan (renderizador Mobile), C++ sem Blueprints.
 
 ## Camadas
 
