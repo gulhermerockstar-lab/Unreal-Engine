@@ -20,5 +20,6 @@ public class RallyUnreal : ModuleRules
 		{
 			"ApplicationCore", "AudioMixer", "HTTP", "Json", "RHI", "RenderCore"
 		});
+		SetupModulePhysicsSupport(Target);
 	}
 }

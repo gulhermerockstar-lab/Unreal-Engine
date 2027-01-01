@@ -281,7 +281,7 @@ void URallyCarEffects::Backfire(float Strength)
 {
 	const ARallyCar* C = Car();
 	if (!C) return;
-	const FTransform Where = C->GetActorTransform();
+	const FTransform Where = GetComponentTransform();
 	const FVector Way = Where.TransformVectorNoScale(PipeWay), Drift = C->GetVelocity();
 	const int32 Tongue = FMath::RoundToInt(FMath::Lerp(4.f, 9.f, Strength));
 	for (const FVector& Pipe : Pipes)
@@ -404,7 +404,7 @@ void URallyCarEffects::Smoke(float Dt)
 	const float Nose = C->Spec().RearEngine ? -160.f : C->Spec().NoseZ() * 100.f - 60.f;
 	for (; SmokeDebt >= 1.f; SmokeDebt -= 1.f)
 	{
-		const FVector At = C->GetActorTransform().TransformPosition(FVector(Nose, FMath::FRandRange(-35.f, 35.f), 95.f));
+		const FVector At = GetComponentTransform().TransformPosition(FVector(Nose, FMath::FRandRange(-35.f, 35.f), 95.f));
 		const float Gray = Bad > 0.f ? FMath::Lerp(0.20f, 0.02f, Bad) : 0.75f;
 		Puff(At, C->GetVelocity() * 0.55f + FVector(0.0, 0.0, 150.0) + FMath::VRand() * 40.f, FMath::FRandRange(40.f, 75.f), 1.6f, FLinearColor(Gray, Gray, Gray, 0.30f + 0.25f * Bad), 1.6f, -70.f, CloudKind);
 		if (D.Wrecked && FMath::FRand() < 0.6f) Puff(At, C->GetVelocity() + FVector(0.0, 0.0, 180.0), FMath::FRandRange(40.f, 80.f), 0.f, FLinearColor(3.f, 0.9f, 0.12f, 0.8f), 0.45f, -100.f, FireKind);
