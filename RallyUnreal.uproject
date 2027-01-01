@@ -11,7 +11,8 @@
 	"Plugins": [
 		{ "Name": "ChaosVehiclesPlugin", "Enabled": true },
 		{ "Name": "AndroidDeviceProfileSelector", "Enabled": true },
-		{ "Name": "EnhancedInput", "Enabled": true }
+		{ "Name": "EnhancedInput", "Enabled": true },
+		{ "Name": "Cascade", "Enabled": true, "TargetAllowList": [ "Editor" ] }
 	],
 	"TargetPlatforms": [ "Android", "Linux", "Windows" ]
 }
