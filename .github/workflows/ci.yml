@@ -1,0 +1,42 @@
+name: Testes
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/godot-bin
+          key: godot-4.8-editor-${{ hashFiles('game/tools/install_godot.sh') }}
+      - name: Instala o Godot
+        run: |
+          game/tools/install_godot.sh ~/godot-bin
+          echo "$HOME/godot-bin" >> "$GITHUB_PATH"
+      - name: Roda os testes
+        env:
+          ZC_WORK: ${{ runner.temp }}/testes
+          LIMIT: 900
+        run: game/tests/run_all.sh
+      - name: Guarda os logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-dos-testes
+          path: ${{ runner.temp }}/testes/logs
+          if-no-files-found: ignore
+          retention-days: 7

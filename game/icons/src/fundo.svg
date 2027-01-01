@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" width="432" height="432">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a4247"/><stop offset=".55" stop-color="#1d2226"/><stop offset="1" stop-color="#0b0d0f"/>
+    </linearGradient>
+    <radialGradient id="l" cx=".5" cy=".42" r=".55">
+      <stop offset="0" stop-color="#8d9aa0" stop-opacity=".55"/><stop offset="1" stop-color="#8d9aa0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="432" height="432" fill="url(#g)"/>
+  <rect width="432" height="432" fill="url(#l)"/>
+  <path d="M0 330V262h38v-34h30v34h40v-88h14v88h26v-22h54v22h34v-58h12v58h40v-40h46v40h34v-74h12v74h52v68z" fill="#0c0f11" fill-opacity=".75"/>
+  <rect y="328" width="432" height="104" fill="#07090a"/>
+  <g stroke="#c9d3d8" stroke-opacity=".16" stroke-width="2">
+    <path d="M40 30l-14 60M96 90l-16 70M150 10l-15 64M214 60l-13 56M282 20l-17 74M338 96l-14 60M398 34l-16 70M60 210l-12 52M128 250l-11 46M248 190l-10 42M308 236l-12 52M380 200l-13 54"/>
+  </g>
+</svg>

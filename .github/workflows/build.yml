@@ -1,0 +1,152 @@
+name: Compilação
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      publicar_web:
+        description: Publicar a versão Web no GitHub Pages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  jogo:
+    name: Windows, Web, Android e projeto Xcode
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ZC_BUILD: ${{ github.workspace }}/../zc-build
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-4.8-export-${{ hashFiles('game/tools/install_godot.sh') }}
+      # A chave de teste precisa ser sempre a mesma para um APK novo instalar por cima do anterior.
+      - uses: actions/cache@v6
+        with:
+          path: ~/chave-teste
+          key: chave-teste-v1
+      - name: Instala o Godot
+        run: |
+          game/tools/install_godot.sh ~/godot-bin windows web android ios
+          echo "$HOME/godot-bin" >> "$GITHUB_PATH"
+      - name: Prepara a chave do Android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p ~/chave-teste
+          echo "ZC_DEBUG_KEYSTORE=$HOME/chave-teste/teste.keystore" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/lancamento.keystore"
+            {
+              echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/lancamento.keystore"
+              echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KEYSTORE_ALIAS"
+              echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KEYSTORE_PASSWORD"
+            } >> "$GITHUB_ENV"
+          fi
+      - name: Compila
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            export VERSION="${GITHUB_REF_NAME#v}" VERSION_CODE="$GITHUB_RUN_NUMBER"
+          fi
+          game/tools/build.sh windows web android ios
+      - name: Confere o APK
+        run: |
+          sdk="$ZC_BUILD/android-sdk"; [ -d "$sdk/build-tools/36.1.0" ] || sdk="$ANDROID_HOME"
+          "$sdk/build-tools/36.1.0/apksigner" verify --print-certs build/android/ZonaCinza.apk
+          "$sdk/build-tools/36.1.0/zipalign" -c -P 16 4 build/android/ZonaCinza.apk
+      # O tar preserva os links e as permissões dos xcframeworks, que o artefato perderia.
+      - run: tar -C build -czf build/ZonaCinza-xcode.tar.gz ios
+      - uses: actions/upload-artifact@v7
+        with: {name: ZonaCinza-Windows, path: build/windows, if-no-files-found: error}
+      - uses: actions/upload-artifact@v7
+        with: {name: ZonaCinza-Web, path: build/web, if-no-files-found: error, include-hidden-files: true}
+      - uses: actions/upload-artifact@v7
+        with: {name: ZonaCinza-Android, path: build/android, if-no-files-found: error}
+      - uses: actions/upload-artifact@v7
+        with: {name: ZonaCinza-Xcode, path: build/ZonaCinza-xcode.tar.gz, if-no-files-found: error, retention-days: 14}
+
+  ios:
+    name: IPA sem assinatura
+    needs: jogo
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {name: ZonaCinza-Xcode}
+      - name: Compila sem assinar
+        run: |
+          set -o pipefail
+          tar -xzf ZonaCinza-xcode.tar.gz
+          cd ios
+          xcodebuild -version
+          xcodebuild -project ZonaCinza.xcodeproj -scheme ZonaCinza -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/ZonaCinza.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -60
+      - name: Monta o IPA
+        run: |
+          mkdir -p saida/Payload
+          cp -R "$RUNNER_TEMP"/ZonaCinza.xcarchive/Products/Applications/*.app saida/Payload/
+          cd saida
+          zip -qry ZonaCinza-sem-assinatura.ipa Payload
+          rm -rf Payload
+          ls -lh
+      - uses: actions/upload-artifact@v7
+        with: {name: ZonaCinza-iOS-sem-assinatura, path: saida, if-no-files-found: error}
+
+  lancamento:
+    name: Publica o lançamento
+    needs: [jogo, ios]
+    # O IPA é opcional: se o macOS falhar, o resto sai mesmo assim.
+    if: ${{ !cancelled() && needs.jogo.result == 'success' && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {path: pacotes}
+      - name: Cria o lançamento
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir saida
+          (cd pacotes/ZonaCinza-Windows && zip -qr ../../saida/ZonaCinza-Windows.zip .)
+          (cd pacotes/ZonaCinza-Web && zip -qr ../../saida/ZonaCinza-Web.zip .)
+          cp pacotes/ZonaCinza-Android/*.apk pacotes/ZonaCinza-Xcode/*.tar.gz saida/
+          cp pacotes/ZonaCinza-iOS-sem-assinatura/*.ipa saida/ 2>/dev/null || true
+          gh release create "$GITHUB_REF_NAME" saida/* --title "Zona Cinza $GITHUB_REF_NAME" --generate-notes
+
+  pages:
+    name: Publica a Web no GitHub Pages
+    needs: jogo
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar_web }}
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publica.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {name: ZonaCinza-Web, path: web}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: {path: web}
+      - id: publica
+        uses: actions/deploy-pages@v5
