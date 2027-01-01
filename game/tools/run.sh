@@ -8,13 +8,16 @@ set -eo pipefail
 src=$(cd "$(dirname "$0")/.." && pwd)
 work=${ZC_WORK:-${TMPDIR:-/tmp}/zona-cinza}; mkdir -p "$work/p"
 cmd=$1; shift
-rsync -a --delete --exclude .godot "$src/" "$work/p/"
+find "$work/p" -mindepth 1 -maxdepth 1 ! -name .godot -exec rm -rf {} +
+tar -C "$src" --exclude=./.godot -cf - . | tar -C "$work/p" -xf -
 cd "$work/p"
 export XDG_DATA_HOME="$work/data"
 touch "$work/stamp.new"
 if [ "$cmd" = check ] || [ ! -d .godot ] || [ -n "$(find . -path ./.godot -prune -o -type f -newer "$work/stamp" -print -quit 2>/dev/null)" ]; then
   timeout "${LIMIT:-170}" godot --headless --path . --import 2>&1 | grep -E 'ERROR|WARNING|Parse|at:|res://' | head -60 || true
   mv "$work/stamp.new" "$work/stamp"
+  # Identidades e opções de importação nascem na cópia e pertencem ao projeto.
+  find . -path ./.godot -prune -o \( -name '*.uid' -o -name '*.import' \) -print | while read -r f; do [ -e "$src/$f" ] || { [ -e "$src/${f%.*}" ] && cp "$f" "$src/$f"; }; done || true
 fi
 case $cmd in
 check) ;;
