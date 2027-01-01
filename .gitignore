@@ -29,3 +29,6 @@ __pycache__/
 .env
 # Temporario de Build/gerar-apk.sh (chave provisoria)
 /Config/Android/AndroidEngine.ini
+# Registros e arquivos que a Unreal gera ao cozinhar e empacotar
+/Build/Android/
+/Build/Android_ASTC/
