@@ -3,6 +3,10 @@
 #   UE_ROOT                    raiz da engine
 #   CONFIGURACAO=Shipping      ou Development (registra mais, bom para achar erros)
 #   CHAVE, CHAVE_SENHA, CHAVE_NOME   arquivo .keystore, senha e apelido (alias)
+# Opcionais, para maquinas pequenas ou sem IPv6:
+#   PRONTO=1                   usa o editor e o Content/Gerado que ja existem (pula os passos 1 e 2)
+#   ARGS_UBT                   ex.: "-NoUBA -NoDebugInfo -MaxParallelActions=4"
+#   ARGS_EDITOR                ex.: "-DDC=(Local)" (cache em arquivos: o Zen precisa de IPv6)
 # Saida: Saida/Rally-Unreal-Android.apk
 set -euo pipefail
 raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -18,14 +22,19 @@ for v in ANDROID_HOME NDKROOT JAVA_HOME; do [ -d "${!v:-/nao-existe}" ] || falha
 [ -f "$raiz/Content/Data/cars.json" ] && [ -d "$raiz/SourceArt/Meshes" ] || falha "Faltam os dados exportados. Rode antes: bash Tools/Exporter/run.sh"
 "$JAVA_HOME/bin/keytool" -list -keystore "$CHAVE" -alias "$CHAVE_NOME" -storepass:env CHAVE_SENHA > /dev/null 2>&1 || falha "A senha ou o apelido da chave nao conferem."
 
-echo "== 1/4 Compilar o editor do projeto"
-"$ue/Engine/Build/BatchFiles/Linux/Build.sh" RallyUnrealEditor Linux Development -project="$projeto" -waitmutex
-editor="$ue/Engine/Binaries/Linux/UnrealEditor" # no Linux o proprio AutomationTool usa este, sem -Cmd
-[ -x "$editor" ] || falha "O editor nao foi gerado: $editor"
+read -ra ubt <<< "${ARGS_UBT:-}"; read -ra doeditor <<< "${ARGS_EDITOR:-}"; uat=()
+[ -z "${ARGS_UBT:-}" ] || uat+=("-UbtArgs=$ARGS_UBT")
+[ -z "${ARGS_EDITOR:-}" ] || uat+=("-AdditionalCookerOptions=$ARGS_EDITOR")
 
+editor="$ue/Engine/Binaries/Linux/UnrealEditor" # no Linux o proprio AutomationTool usa este, sem -Cmd
+if [ "${PRONTO:-}" != 1 ]; then
+echo "== 1/4 Compilar o editor do projeto"
+"$ue/Engine/Build/BatchFiles/Linux/Build.sh" RallyUnrealEditor Linux Development -project="$projeto" -waitmutex "${ubt[@]}"
 echo "== 2/4 Criar os assets a partir de SourceArt"
 rm -rf "$raiz/Content/Gerado"
-"$editor" "$projeto" -run=RallyContent -unattended -nopause -nosplash -nullrhi -stdout -FullStdOutLogOutput
+"$editor" "$projeto" -run=RallyContent -unattended -nopause -nosplash -nullrhi -stdout -FullStdOutLogOutput "${doeditor[@]}"
+else uat+=(-nocompileeditor); fi
+[ -x "$editor" ] || falha "O editor nao foi gerado: $editor"
 for d in Cars Maps Plants Audio Textures Materials; do
 	[ -n "$(find "$raiz/Content/Gerado/$d" -name '*.uasset' -print -quit 2>/dev/null)" ] || falha "O RallyContent nao criou nada em Content/Gerado/$d."
 done
@@ -52,7 +61,7 @@ rm -f "$provisoria"
 rm -rf "$raiz/Saida"; mkdir -p "$raiz/Saida"
 "$ue/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$projeto" -noP4 -utf8output -unattended \
 	-platform=Android -cookflavor=ASTC -clientconfig="$configuracao" -distribution \
-	-build -cook -stage -package -pak -iostore -compressed -archive -archivedirectory="$raiz/Saida/pacote"
+	-build -cook -stage -package -pak -iostore -compressed -archive -archivedirectory="$raiz/Saida/pacote" "${uat[@]}"
 limpar; trap - EXIT
 
 echo "== 4/4 Assinar e conferir"
