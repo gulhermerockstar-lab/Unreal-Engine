@@ -1,0 +1,5 @@
+game/.godot/
+build/
+*.keystore
+*.tmp
+.DS_Store
