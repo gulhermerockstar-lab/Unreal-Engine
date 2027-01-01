@@ -27,3 +27,5 @@ __pycache__/
 *.p12
 *.pem
 .env
+# Temporario de Build/gerar-apk.sh (chave provisoria)
+/Config/Android/AndroidEngine.ini
