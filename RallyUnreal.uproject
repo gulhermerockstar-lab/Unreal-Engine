@@ -1,0 +1,14 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.7",
+	"Category": "Jogos",
+	"Description": "Rally para Android, recriado do Rally Car.",
+	"Modules": [
+		{ "Name": "RallyUnreal", "Type": "Runtime", "LoadingPhase": "Default" },
+		{ "Name": "RallyEditor", "Type": "Editor", "LoadingPhase": "Default", "PlatformAllowList": [ "Linux", "Win64", "Mac" ] }
+	],
+	"Plugins": [
+		{ "Name": "ChaosVehiclesPlugin", "Enabled": true }
+	],
+	"TargetPlatforms": [ "Android", "Linux", "Windows" ]
+}

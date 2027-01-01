@@ -1,0 +1,97 @@
+# Como gerar o APK
+
+Dá para fazer tudo pelo navegador do celular (use o modo "site para computador"). Nenhum computador seu é necessário, mas é preciso **alugar por algumas horas uma máquina na nuvem**.
+
+## Por que não sai só com o GitHub
+
+- O código e as imagens da Unreal são privados da Epic. Em 1/1/2027 a conta usada para criar este projeto não enxergava `EpicGames/UnrealEngine`.
+- As imagens oficiais em Docker, segundo a [tabela do unrealcontainers.com](https://unrealcontainers.com/docs/obtaining-images/image-sources), não trazem o Android.
+- As máquinas comuns do GitHub Actions têm pouco disco e limite de 6 horas por tarefa; compilar a engine nelas não é viável.
+
+## O que falta
+
+| # | O quê | Onde | Custo |
+|---|---|---|---|
+| 1 | Conta Epic Games ligada ao seu GitHub e convite aceito | epicgames.com, GitHub | grátis |
+| 2 | Token do GitHub para baixar a engine | GitHub | grátis |
+| 3 | Chave de assinatura e 3 segredos | VM e GitHub | grátis |
+| 4 | Máquina Ubuntu na nuvem | Google Cloud, AWS, Azure, Hetzner… | **pago por hora** |
+| 5 | Variável `UE_RUNNER` | GitHub | grátis |
+
+### 1. Liberar a Unreal
+
+1. Crie ou abra sua conta em [epicgames.com](https://www.epicgames.com) e aceite o contrato da Unreal Engine.
+2. Na conta, abra **Apps and Accounts** (Apps e contas), escolha **GitHub** e autorize.
+3. A Epic manda um e-mail convidando para a organização **EpicGames** no GitHub. **Aceite o convite**; ele vence em alguns dias.
+4. Confirme: [github.com/EpicGames/UnrealEngine](https://github.com/EpicGames/UnrealEngine) deve abrir. Erro 404 quer dizer que ainda não foi liberado.
+
+### 2. Token para baixar a engine
+
+GitHub > foto do perfil > **Settings > Developer settings > Personal access tokens > Tokens (classic) > Generate new token**. Marque só **repo** e validade de 7 dias. Ele dá acesso a todos os seus repositórios: digite-o apenas na pergunta do script, não mande em conversa nem guarde em arquivo, e **apague-o** depois do download.
+
+### 4. Máquina na nuvem
+
+Ubuntu 22.04 ou 24.04, x86_64. Tamanho sugerido: **16 a 32 núcleos, 64 GB de memória, disco SSD de 500 GB**. Não precisa de placa de vídeo.
+
+Estimativas, **não medidas** neste projeto: de 3 a 10 horas na primeira vez (compilar a engine) e de 1 a 3 horas nas seguintes. Veja o preço por hora no provedor antes de criar e ative um alerta de gastos. **Desligue a máquina quando terminar**; o disco continua sendo cobrado até ser apagado.
+
+Abra o terminal da máquina pelo navegador (no Google Cloud, botão **SSH**) e rode, como usuário comum:
+
+```bash
+sudo apt-get update && sudo apt-get install -y git tmux
+git clone https://github.com/gulhermerockstar-lab/rally-unreal
+tmux new -s rally          # continua rodando se o celular desconectar; para voltar: tmux attach -t rally
+bash rally-unreal/Build/nuvem/preparar-vm.sh
+```
+
+O script instala JDK 21, Android SDK 35, build-tools 35.0.1 e NDK r27c, baixa e compila a Unreal 5.7, pede o código do runner e fica esperando.
+
+Opções:
+
+- **Já tem uma Unreal 5.7 com Android na máquina?** `UE_ROOT=/pasta/da/engine bash …/preparar-vm.sh`.
+- **`MODO=instalada`** gera também a versão "instalada" da engine com `WithAndroid=true`. Gasta mais disco e tempo. O padrão (`fonte`) compila o Android junto com o jogo.
+
+### 3. Chave de assinatura
+
+Em outra janela da mesma máquina: `bash rally-unreal/Build/criar-chave.sh`. Ele diz o que copiar para **Settings > Secrets and variables > Actions > Secrets** do repositório:
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+
+Guarde a chave e a senha. Sem elas não há como atualizar o jogo já instalado.
+
+### 5. Ligar o fluxo
+
+No repositório, **Settings > Secrets and variables > Actions > Variables**: crie `UE_RUNNER` com o valor `unreal-android`.
+
+Depois, **Actions > APK Android > Run workflow**. Deixe a versão vazia na primeira vez, para só gerar. Quando funcionar, rode de novo com `v0.1.0` para publicar.
+
+O fluxo para com erro explicado se faltar algo, e recusa o APK que não tiver ARM64, a biblioteca da engine, os dados do jogo ou a assinatura certa. Se a máquina estiver desligada, a tarefa **Compilar com a Unreal** fica esperando na fila (até 24 h): cancele.
+
+## Espere erros na primeira compilação
+
+Este código nunca passou pelo compilador da Unreal. É provável que a primeira execução pare em erros de C++. Eles aparecem em **Compilar com a Unreal**; mande o texto para o Claude corrigir e rode de novo. Só a primeira compilação da engine é demorada.
+
+## Segurança
+
+- **Runner próprio em repositório público:** o GitHub desaconselha, porque código enviado por estranhos pode rodar na máquina. Aqui o fluxo só roda por você (**Run workflow** ou tag `v*`), nunca em `pull_request`, e o runner atende uma execução e se desliga. Mais seguro: deixe o repositório **privado** enquanto compila. Em **Settings > Actions > General**, exija aprovação para colaboradores externos.
+- Não use a máquina para mais nada e apague-a no fim.
+- **Não redistribua a engine:** nada de imagem Docker pública, artefato ou release com ela. O APK pronto pode ser distribuído conforme o [contrato da Unreal](https://www.unrealengine.com/eula).
+
+## Gerar direto na máquina, sem o GitHub Actions
+
+Precisa do .NET 8 (`sudo apt-get install -y dotnet-sdk-8.0`):
+
+```bash
+cd rally-unreal
+set -a; . ~/rally-ambiente.env; set +a
+bash Tools/Exporter/run.sh
+export CHAVE=~/rally-unreal.keystore CHAVE_NOME=rally
+read -rs CHAVE_SENHA; export CHAVE_SENHA
+bash Build/gerar-apk.sh        # Saida/Rally-Unreal-Android.apk
+```
+
+## Instalar
+
+No celular, baixe o APK em **Releases**, abra e permita instalar dessa fonte. Precisa de Android ARM64 com Vulkan.

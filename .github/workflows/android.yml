@@ -1,0 +1,173 @@
+# Gera o APK com a Unreal Engine 5.7 e publica no GitHub Releases.
+# Precisa de uma máquina com a engine (Build/nuvem/preparar-vm.sh) e dos segredos da chave: docs/COMPILAR.md.
+# Nunca adicione pull_request aqui: código de estranhos rodaria na sua máquina.
+name: APK Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão a publicar, ex.: v0.1.0. Vazio = só gera, sem publicar"
+        default: ""
+      configuracao:
+        description: "Development registra mais, para achar erros"
+        type: choice
+        options: [Shipping, Development]
+        default: Shipping
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-android
+  cancel-in-progress: false
+
+jobs:
+  requisitos:
+    name: Conferir o que falta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Engine, chave e versão
+        env:
+          MAQUINA: ${{ vars.UE_RUNNER }}
+          CHAVE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SENHA: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          APELIDO: ${{ secrets.ANDROID_KEY_ALIAS }}
+          VERSAO: ${{ inputs.versao }}
+        run: |
+          falta=0
+          diga() { echo "::error::$1"; echo "- $1" >> "$GITHUB_STEP_SUMMARY"; falta=1; }
+          [ -n "$MAQUINA" ] || diga "Falta a máquina com a Unreal: prepare-a com Build/nuvem/preparar-vm.sh e crie a variável UE_RUNNER com o valor unreal-android."
+          [ -n "$CHAVE" ]   || diga "Falta o segredo ANDROID_KEYSTORE_BASE64."
+          [ -n "$SENHA" ]   || diga "Falta o segredo ANDROID_KEYSTORE_PASSWORD."
+          [ -n "$APELIDO" ] || diga "Falta o segredo ANDROID_KEY_ALIAS."
+          if [ -n "$VERSAO" ] && ! [[ "$VERSAO" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then diga "Versão inválida: use o formato v0.1.0."; fi
+          if [ "$falta" = 1 ]; then echo "Nenhum APK foi gerado. Passo a passo: docs/COMPILAR.md." >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+
+  conteudo:
+    needs: requisitos
+    uses: ./.github/workflows/nucleo.yml
+
+  gerar:
+    name: Compilar com a Unreal
+    needs: conteudo
+    runs-on: [self-hosted, "${{ vars.UE_RUNNER }}"]
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: conteudo
+          path: conteudo-baixado
+      - name: Pôr o conteúdo no lugar
+        run: |
+          rm -rf SourceArt Content/Data
+          mkdir -p Content
+          mv conteudo-baixado/SourceArt SourceArt
+          mv conteudo-baixado/Content/Data Content/Data
+          rmdir conteudo-baixado/Content conteudo-baixado
+      - name: Gerar, assinar e conferir o APK
+        env:
+          CHAVE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CHAVE_SENHA: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CHAVE_NOME: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CONFIGURACAO: ${{ inputs.configuracao || 'Shipping' }}
+        run: |
+          export CHAVE="$RUNNER_TEMP/rally.keystore"
+          trap 'rm -f "$CHAVE"' EXIT
+          (umask 077; printf '%s' "$CHAVE_BASE64" | base64 -d > "$CHAVE")
+          unset CHAVE_BASE64
+          bash Build/gerar-apk.sh
+          { echo '```'; cat Saida/conferencia.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apk
+          path: |
+            Saida/Rally-Unreal-Android.apk
+            Saida/conferencia.txt
+          if-no-files-found: error
+      - name: Registros, se falhou
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: registros
+          path: Saved/Logs
+          if-no-files-found: ignore
+
+  emulador:
+    name: Tentar abrir num emulador
+    needs: gerar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: apk
+      - name: Ligar a aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # A imagem google_apis traduz ARM64; se ela não conseguir, o resultado sai como "nao testado".
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          ram-size: 6144M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash Build/testar-emulador.sh Rally-Unreal-Android.apk emulador
+      - name: Resumo
+        if: always()
+        run: |
+          mkdir -p emulador
+          [ -f emulador/resultado.txt ] || echo "nao testado: o emulador nao ligou" > emulador/resultado.txt
+          echo "Emulador: $(cat emulador/resultado.txt)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: emulador
+          path: emulador
+
+  publicar:
+    name: Publicar
+    needs: [gerar, emulador]
+    if: ${{ !cancelled() && needs.gerar.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || inputs.versao != '') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: apk
+      - uses: actions/download-artifact@v7
+        continue-on-error: true
+        with:
+          name: emulador
+          path: emulador
+      - name: Criar a versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ inputs.versao || github.ref_name }}
+        run: |
+          [ "$(sha256sum Rally-Unreal-Android.apk | cut -d' ' -f1)" = "$(sed -n 's/^SHA-256 do arquivo: //p' conferencia.txt)" ] || { echo "::error::O APK mudou depois de conferido."; exit 1; }
+          teste="$(cat emulador/resultado.txt 2>/dev/null || echo 'nao testado')"
+          {
+            echo "APK ARM64 assinado. Baixe **Rally-Unreal-Android.apk** no celular, abra e permita instalar desta fonte."
+            echo
+            echo "- Teste automático no emulador: **$teste**"
+            echo "- Aparelho real (POCO X7 Pro): **confirme você; o fluxo não testa em celular**"
+            echo
+            echo '```'; cat conferencia.txt; echo '```'
+          } > notas.md
+          # Fica como pré-lançamento até abrir de verdade em algum lugar.
+          extra=(); [ "$teste" = abriu ] || extra+=(--prerelease)
+          gh release create "$VERSAO" Rally-Unreal-Android.apk conferencia.txt -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Rally Unreal $VERSAO" --notes-file notas.md "${extra[@]}"

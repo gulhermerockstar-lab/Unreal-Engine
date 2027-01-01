@@ -1,0 +1,47 @@
+# Exporta o conteudo do jogo original e testa o nucleo. Nao usa a Unreal: nao prova que o jogo compila nela.
+name: Núcleo e conteúdo
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  testar:
+    name: Exportar e testar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - name: Exportar carros, pistas, sons e texturas
+        run: bash Tools/Exporter/run.sh
+      - name: Testar
+        run: |
+          set -o pipefail
+          bash Tests/run.sh 2>&1 | tee testes.txt
+      - name: Provar que o conferidor recusa APK ruim
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aapt zipalign apksigner zip default-jdk-headless android-framework-res gcc-aarch64-linux-gnu > /dev/null
+          bash Tests/testar_conferidor.sh
+      - name: Resumo
+        if: always()
+        run: |
+          { echo '```'; tail -60 testes.txt 2>/dev/null || echo "Os testes nao chegaram a rodar."; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar o conteúdo
+        uses: actions/upload-artifact@v6
+        with:
+          name: conteudo
+          path: |
+            SourceArt
+            Content/Data
+          retention-days: 3
+          if-no-files-found: error

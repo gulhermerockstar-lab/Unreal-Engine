@@ -1,0 +1,29 @@
+# Unreal
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.idea/
+*.sln
+*.VC.db
+Makefile
+CMakeLists.txt
+compile_commands.json
+
+# Gerados (ver docs/ARQUITETURA.md)
+SourceArt/
+Content/Data/
+Content/Gerado/
+Saida/
+Tools/**/bin/
+Tools/**/obj/
+Tests/bin/
+__pycache__/
+
+# Nunca guardar chaves nem senhas
+*.keystore
+*.jks
+*.p12
+*.pem
+.env
