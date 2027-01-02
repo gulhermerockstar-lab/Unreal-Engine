@@ -18,7 +18,7 @@ uniform float puddles = 0.0;
 uniform float specular_level = 0.5;
 uniform float wetness = 0.0;
 uniform float rain = 0.0;
-uniform float now = 0.0;
+
 uniform float shade_indoor = 0.0;
 
 varying vec3 p_tex;
@@ -176,7 +176,7 @@ void fragment() {
 			spec = mix(spec, 0.42, pool);
 #ifdef FULL
 			if (rain > 0.01 && VERTEX.z > -22.0) {
-				vec2 ring = drop_rings(p_world.xz, now) * rain * smoothstep(-22.0, -8.0, VERTEX.z);
+				vec2 ring = drop_rings(p_world.xz, TIME) * rain * smoothstep(-22.0, -8.0, VERTEX.z);
 				bump += vec3(ring.x, 0.0, ring.y) * mix(0.05, 0.2, pool) * up;
 			}
 #endif

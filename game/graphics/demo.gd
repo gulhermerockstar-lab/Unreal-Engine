@@ -87,6 +87,11 @@ func _build() -> void:
 	var view: Array = views[_args.get("cam", "fora")]
 	cam.look_at_from_position(view[0], view[1])
 	cam.make_current()
+	if _args.has("quality"): Settings._values.quality = _args.quality; Graphics._choose()
+	if _args.has("body"): Settings._values.bodycam = true; Graphics.post.refresh()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Graphics.stage().scan_cover(AABB(Vector3(-30, -3, -30), Vector3(60, 15, 60)))
 	if _args.has("mat"):
 		var at := Vector3(0, 0, 40)
 		box(Vector3(6, 4, 0.3), at + Vector3(0, 2, -3), _args.mat)
