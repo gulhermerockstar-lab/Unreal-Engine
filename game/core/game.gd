@@ -29,6 +29,8 @@ var world: Node3D        # o GameMap em uso
 var mode: Node           # o GameMode em uso
 var player: Node3D
 var _root: Node
+var _run := 0                # cada partida ou menu novo cancela o carregamento anterior
+var _warm: Array = []
 
 
 func setup(root: Node) -> void:
@@ -52,11 +54,12 @@ func start(new_config: Dictionary) -> void:
 	get_tree().paused = false
 	_clear()
 	state = State.LOADING
+	var run := _run
 	var loading := (load(LOADING_SCENE) as PackedScene).instantiate()
 	_root.add_child(loading)
 	var scene := await _load_async(MAPS[config.map].scene, 0.0, 0.7, "Carregando o mapa")
 	var player_scene := await _load_async(PLAYER_SCENE, 0.7, 0.8, "Preparando o equipamento")
-	if state != State.LOADING:
+	if run != _run:
 		return
 	if scene == null or player_scene == null:
 		to_menu()
@@ -67,8 +70,12 @@ func start(new_config: Dictionary) -> void:
 	_root.move_child(world, 0)
 	if world.has_method("prepare"):
 		await world.prepare()
+	if run != _run:
+		return
 	Events.loading_progress.emit(0.9, "Posicionando as equipes")
 	await get_tree().process_frame
+	if run != _run:
+		return
 	mode = (load(MODES[config.mode].script) as GDScript).new()
 	mode.name = "Mode"
 	mode.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -80,6 +87,8 @@ func start(new_config: Dictionary) -> void:
 	# Alguns quadros atrás da tela de carregamento: sombras e shaders compilam aqui.
 	for i in 12:
 		await get_tree().process_frame
+		if run != _run:
+			return
 	Events.loading_progress.emit(1.0, "")
 	loading.queue_free()
 	state = State.PLAYING
@@ -106,6 +115,7 @@ func set_paused(on: bool) -> void:
 
 
 func _clear() -> void:
+	_run += 1
 	world = null
 	mode = null
 	player = null
@@ -114,16 +124,25 @@ func _clear() -> void:
 		child.queue_free()
 
 
+## Scripts compilados por duas linhas ao mesmo tempo falham às vezes; estes ficam prontos antes.
+func warm_scripts() -> void:
+	if _warm.is_empty():
+		for path: String in ["res://weapons/materials.gd", "res://weapons/catalog.gd", "res://world/things/things.gd", "res://world/baked_map.gd", "res://ai/bot_spawner.gd", "res://player/player.gd"]:
+			_warm.append(load(path))
+
+
 func _load_async(path: String, from: float, to: float, text: String) -> PackedScene:
+	warm_scripts()
 	if ResourceLoader.load_threaded_request(path) != OK:
-		return null
+		return load(path) as PackedScene
 	var progress := []
 	while true:
 		var status := ResourceLoader.load_threaded_get_status(path, progress)
 		if status == ResourceLoader.THREAD_LOAD_LOADED:
 			return ResourceLoader.load_threaded_get(path)
 		if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			return null
+			# Falhou no segundo plano: tenta de uma vez, antes de desistir.
+			return load(path) as PackedScene
 		Events.loading_progress.emit(lerpf(from, to, progress[0]), text)
 		await get_tree().process_frame
 	return null

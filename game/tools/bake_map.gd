@@ -27,8 +27,14 @@ func _bake() -> void:
 	_bodies(kit)
 	_occluders(kit)
 	_navigation()
-	for i in 12:
+	# Sem isto o mapa de navegação só fica pronto em segundo plano, depois que já perguntamos.
+	var map := root.get_world_3d().navigation_map
+	NavigationServer3D.map_set_use_async_iterations(map, false)
+	NavigationServer3D.region_set_use_async_iterations((_root.get_node("Nav") as NavigationRegion3D).get_rid(), false)
+	for i in 400:
 		await physics_frame
+		if NavigationServer3D.map_get_closest_point(map, Vector3(40, 0, 20)).length() > 5.0:
+			break
 	_marks(kit)
 	_root.set_meta("things", kit.things)
 	var scene := PackedScene.new()
@@ -170,7 +176,7 @@ func _marks(kit: SiteKit) -> void:
 				continue
 			taken.append(ground)
 			_mark("cover", Transform3D(Basis.looking_at((place.basis * -side).normalized()), ground))
-	print("> coberturas: %d" % taken.size())
+	print("> coberturas: %d; mapa de navegação com %d regiões, iteração %d" % [taken.size(), NavigationServer3D.map_get_regions(map).size(), NavigationServer3D.map_get_iteration_id(map)])
 
 
 func _mark(group: String, spot: Transform3D) -> void:

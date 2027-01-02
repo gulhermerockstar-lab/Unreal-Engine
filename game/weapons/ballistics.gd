@@ -154,7 +154,8 @@ static func _exit_point(space: PhysicsDirectSpaceState3D, hit: Dictionary, headi
 
 static func _rids_of(node: Node) -> Array[RID]:
 	if node and node.has_meta("bullet_rids"):
-		return node.get_meta("bullet_rids")
+		# Uma cópia: quem chama acrescenta os corpos já atravessados, e isso vale só para aquele tiro.
+		return (node.get_meta("bullet_rids") as Array[RID]).duplicate()
 	var list: Array[RID] = []
 	if node is CollisionObject3D:
 		list.append((node as CollisionObject3D).get_rid())
@@ -162,7 +163,7 @@ static func _rids_of(node: Node) -> Array[RID]:
 		for area in node.find_children("*", "Area3D", true, false):
 			list.append((area as Area3D).get_rid())
 		if list.size() > 1:  # procurar na árvore a cada tiro sairia caro
-			node.set_meta("bullet_rids", list)
+			node.set_meta("bullet_rids", list.duplicate())
 	return list
 
 

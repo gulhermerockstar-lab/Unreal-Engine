@@ -97,7 +97,8 @@ func react_scale(target: Node3D) -> float:
 
 
 func error_scale(target: Node3D) -> float:
-	return 1.0 - _tilt() * LIMIT if _against(target) else 1.0
+	# Entre bots a mira é mais firme: quem decide a dificuldade sentida é o jogador, não eles.
+	return 1.0 - _tilt() * LIMIT if _against(target) else 0.6
 
 
 func extra_shooters() -> int:

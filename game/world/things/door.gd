@@ -48,6 +48,7 @@ func prompt() -> String:
 
 func interact(who: Node) -> void:
 	is_open = not is_open
+	add_to_group("doors_opened")
 	if is_open:
 		var side := (global_transform.affine_inverse() * (who as Node3D).global_position).z if who is Node3D else 1.0
 		_goal = deg_to_rad(104.0) * (1.0 if side > 0.0 else -1.0)
