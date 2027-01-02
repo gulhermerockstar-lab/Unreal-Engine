@@ -86,7 +86,7 @@ func apply() -> void:
 		return
 	var p: Dictionary = Graphics.profile()
 	var full: bool = Graphics.full()
-	env.tonemap_exposure = float(_look.exposure) * float(Settings.value("brightness"))
+	env.tonemap_exposure = float(_look.exposure) * float(Settings.value("brightness")) * (1.0 if full and p.post else 1.4)  # sem exposição automática, a cena sairia escura
 	env.ssao_enabled = p.ao and full
 	env.ssao_radius = 1.6
 	env.ssao_intensity = 2.0

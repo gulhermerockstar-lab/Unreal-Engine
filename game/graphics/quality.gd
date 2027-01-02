@@ -27,7 +27,8 @@ static func guess() -> String:
 		return "muito_baixo" if OS.has_feature("web_android") or OS.has_feature("web_ios") else "baixo"
 	if OS.has_feature("mobile"):
 		return "baixo" if OS.get_processor_count() < 8 or OS.get_memory_info().physical < 5_500_000_000 else "medio"
+	# Números de RenderingDevice.DeviceType: a classe não existe na versão Web e citá-la impediria o script de compilar.
 	match RenderingServer.get_video_adapter_type():
-		RenderingDevice.DEVICE_TYPE_DISCRETE_GPU: return "alto"
-		RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU: return "medio"
+		2: return "alto"    # placa dedicada
+		1: return "medio"   # vídeo integrado
 	return "baixo"

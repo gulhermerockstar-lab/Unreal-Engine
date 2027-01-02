@@ -2,7 +2,7 @@ name: Compilação
 
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -17,6 +17,8 @@ permissions:
 jobs:
   jogo:
     name: Windows, Web, Android e projeto Xcode
+    # Nos ramos de trabalho só compila quando a mensagem do commit pede, com [compilar].
+    if: ${{ !startsWith(github.ref, 'refs/heads/claude/') || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[compilar]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:

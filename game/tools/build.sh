@@ -48,6 +48,16 @@ export/android/android_sdk_path = "$sdk"
 CFG
 fi
 
+# A Web leva as texturas com metade do lado: um quarto do que se baixa antes de jogar. Ela se compila sozinha,
+# noutra pasta, para as duas importações não se desfazerem.
+if [[ " $* " == *" web "* ]] && [ $# -gt 1 ]; then
+  others=(); for t in "$@"; do [ "$t" = web ] || others+=("$t"); done
+  ZC_BUILD="$work/web" ZC_OUT="$out" "$src/tools/build.sh" web
+  set -- "${others[@]}"
+elif [ "${1:-}" = web ]; then
+  find assets/textures -name '*.import' -exec sed -i 's|^process/size_limit=.*|process/size_limit=512|' {} +
+fi
+
 "$godot" --headless --path . --import > "$work/import.log" 2>&1 || { tail -40 "$work/import.log"; exit 1; }
 if grep -E -A2 'SCRIPT ERROR|Parse Error' "$work/import.log"; then echo "Falhou: erro de script na importação"; exit 1; fi
 

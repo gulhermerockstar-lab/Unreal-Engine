@@ -82,6 +82,7 @@ func _ready() -> void:
 	agent.target_desired_distance = 0.45
 	agent.path_max_distance = 2.5
 	agent.radius = 0.4
+	agent.path_search_max_polygons = 0  # o mapa é grande: com o limite de fábrica, caminhos longos falham
 	agent.height = STAND
 	agent.simplify_path = true
 	agent.simplify_epsilon = 0.1
