@@ -44,7 +44,7 @@ func _hold(player: Player) -> void:
 		var view := player.view
 		view.act = ViewModel.Act.READY
 		match _args.get("pose", "hip"):
-			"ads": player.aiming = true; view.ads = 1.0
+			"ads": Input.action_press("aim")
 			"run": view._run = 1.0; player.sprinting = true
 			"reload": view.act = ViewModel.Act.RELOAD; view._t = float(_args.t); view._length = 999.0; view._empty_reload = true
 			"cycle": view.act = ViewModel.Act.CYCLE; view._t = float(_args.t); view._length = 999.0

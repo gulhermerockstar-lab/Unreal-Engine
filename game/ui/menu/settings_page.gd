@@ -53,7 +53,7 @@ func _show_tab(index: int) -> void:
 		2: _controls()
 		3: _keys()
 		4: _touch()
-	(_tabs.get_child(index) as Control).grab_focus.call_deferred()
+	UiKit.focus(_tabs.get_child(index))
 
 
 func _graphics() -> void:

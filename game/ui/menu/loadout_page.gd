@@ -97,7 +97,7 @@ func _cycle(label: String, key: String, names: Array, look: Dictionary) -> void:
 		Profile.touch()
 		var at := get_viewport().gui_get_focus_owner().get_index()
 		_refresh()
-		(_list.get_child(at) as Control).grab_focus.call_deferred()))
+		UiKit.focus(_list.get_child(at))))
 
 
 func _choose(slot: String, id: String) -> void:
@@ -106,7 +106,7 @@ func _choose(slot: String, id: String) -> void:
 	Profile.touch()
 	var at := get_viewport().gui_get_focus_owner().get_index()
 	_refresh()
-	(_list.get_child(at) as Control).grab_focus.call_deferred()
+	UiKit.focus(_list.get_child(at))
 
 
 func _show_weapon() -> void:
@@ -154,4 +154,4 @@ func _fit(id: String, slot: String, piece: String) -> void:
 	all[id][slot] = piece
 	Profile.touch()
 	_show_weapon()
-	(_detail.get_node(slot) as Control).grab_focus.call_deferred()
+	UiKit.focus(_detail.get_node(slot))

@@ -11,14 +11,12 @@ godot=${GODOT:-godot}
 "$here/../tools/run.sh" check > /dev/null
 cd "$ZC_WORK/p" || exit 1
 logs=$ZC_WORK/logs; rm -rf "$logs"; mkdir -p "$logs"
-passed=0; failed=()
+# Recursos guardados em cache até o fim do processo viram este aviso na saída; não é falha do teste.
+noise='still in use at exit|were leaked at exit|Pages in use exist'
 
-while read -r file; do
+one() {
+  file=$1
   name=${file#./tests/}; name=${name%.gd}
-  if [ $# -gt 0 ]; then
-    wanted=; for part in "$@"; do [[ $name == *"$part"* ]] && wanted=1; done
-    [ "$wanted" ] || continue
-  fi
   log=$logs/${name//\//_}.log
   # Cada teste tem a própria pasta de dados: o perfil de um não vaza para o outro.
   export XDG_DATA_HOME=$ZC_WORK/dados/${name//\//_}; rm -rf "$XDG_DATA_HOME"; mkdir -p "$XDG_DATA_HOME"
@@ -33,15 +31,23 @@ while read -r file; do
   code=$?
   spent=$((($(date +%s%N) - started) / 1000000))
   allowed=$(sed -n 's/^# *erros esperados: *//p' "$file" | head -1)
-  errors=$(grep -E '^(SCRIPT ERROR|ERROR|USER ERROR|USER SCRIPT ERROR)|^ *Parse Error' "$log" | grep -vE "${allowed:-^$}" | sort | uniq -c | sort -rn)
+  errors=$(grep -E '^(SCRIPT ERROR|ERROR|USER ERROR|USER SCRIPT ERROR)|^ *Parse Error' "$log" | grep -vE "$noise" | grep -vE "${allowed:-^$}" | sort | uniq -c | sort -rn)
   if [ $code -eq 0 ] && [ -z "$errors" ]; then
-    passed=$((passed + 1)); printf 'ok      %-34s %6d ms\n' "$name" $spent
+    printf 'ok      %-34s %6d ms\n' "$name" $spent
   else
-    failed+=("$name"); printf 'FALHOU  %-34s %6d ms (código %d%s)\n' "$name" $spent $code "$([ $code -eq 124 ] && echo ', tempo esgotado')"
+    { printf 'FALHOU  %-34s %6d ms (código %d%s)\n' "$name" $spent $code "$([ $code -eq 124 ] && echo ', tempo esgotado')"
     grep -E '^ *FALHA' "$log" | head -20
-    [ -n "$errors" ] && grep -E -A2 '^(SCRIPT ERROR|ERROR|USER ERROR|USER SCRIPT ERROR)|^ *Parse Error' "$log" | grep -v '^--' | awk '!seen[$0]++' | head -24 | sed 's/^/        /'
+    [ -n "$errors" ] && grep -E -A6 '^(SCRIPT ERROR|ERROR|USER ERROR|USER SCRIPT ERROR)|^ *Parse Error' "$log" | grep -vE "^--|$noise" | awk '!seen[$0]++' | head -24 | sed 's/^/        /'; } > "$log.resumo"
+    cat "$log.resumo"; touch "$logs/falhou.${name//\//_}"
   fi
-done < <(find ./tests -name '*.gd' ! -path './tests/lib/*' -print | sort | xargs grep -lE '^extends (SceneTree|"res://tests/lib/caso.gd")')
+}
+export -f one; export logs noise godot
 
-echo "-- $passed passaram, ${#failed[@]} falharam. Logs em $logs"
-[ ${#failed[@]} -eq 0 ] && [ $passed -gt 0 ]
+files=$(find ./tests -name '*.gd' ! -path './tests/lib/*' ! -name 'medir_*' -print | sort | xargs grep -lE '^extends (SceneTree|"res://tests/lib/caso.gd")')
+if [ $# -gt 0 ]; then files=$(for part in "$@"; do grep -F "$part" <<< "$files"; done | sort -u); fi
+total=$(grep -c . <<< "$files")
+# JOBS testes ao mesmo tempo, cada um no seu processo.
+xargs -P "${JOBS:-3}" -I{} bash -c 'one {}' <<< "$files"
+bad=$(find "$logs" -name 'falhou.*' | wc -l)
+echo "-- $((total - bad)) passaram, $bad falharam. Logs em $logs"
+[ "$bad" -eq 0 ] && [ "$total" -gt 0 ]

@@ -144,9 +144,14 @@ func _truss(x: float) -> void:
 func hall_inside() -> void:
 	# Passarela em U na altura do piso de cima, com ponte no meio.
 	catwalk(Vector3(-29.7, UP, -12.5), Vector3(-29.7, UP, -22.6), 2.0, "r")
-	catwalk(Vector3(-30, UP, -23.4), Vector3(28, UP, -23.4), 2.2, "r", 6.0)
-	catwalk(Vector3(28.6, UP, -24.4), Vector3(28.6, UP, 6), 2.0, "r", 6.0)
-	catwalk(Vector3(4, UP, -22.4), Vector3(4, UP, 12), 1.8, "lr", 8.0)
+	# Os guarda-corpos param nos cruzamentos, senão fecham a passagem.
+	catwalk(Vector3(-30, UP, -23.4), Vector3(28, UP, -23.4), 2.2, "", 6.0)
+	railing(Vector3(-28.6, UP, -22.35), Vector3(3.1, UP, -22.35))
+	railing(Vector3(4.9, UP, -22.35), Vector3(27.6, UP, -22.35))
+	catwalk(Vector3(28.6, UP, -24.4), Vector3(28.6, UP, 6), 2.0, "", 6.0)
+	railing(Vector3(27.65, UP, -22.35), Vector3(27.65, UP, 6))
+	catwalk(Vector3(4, UP, -22.4), Vector3(4, UP, 12), 1.8, "r", 8.0)
+	railing(Vector3(4.85, UP, -22.35), Vector3(4.85, UP, 10.3))
 	railing(Vector3(27.7, UP, 6), Vector3(29.6, UP, 6))
 	stairs(Vector3(-28.9, 0, -6.2), 90, 5.6, UP, 1.5, "metal_floor")
 	catwalk(Vector3(-29.0, UP, -11.6), Vector3(-29.0, UP, -12.8), 1.8, "", 0.0)
@@ -247,6 +252,8 @@ func offices() -> void:
 	var c := "plaster:cfd2c6"
 	for f in 2:
 		var y := f * UP
+		# No andar de cima a divisória recua, para não cortar a porta da passarela ao meio.
+		var split := -12.4 if f == 0 else -11.5
 		var windows := [[3, 2.2, 1.0, 2.4], [8, 2.2, 1.0, 2.4], [13, 2.2, 1.0, 2.4]]
 		wall(Vector2(-46, -25), Vector2(-30, -25), y, UP, 0.28, c, windows)
 		wall(Vector2(-46, -7), Vector2(-30, -7), y, UP, 0.28, c, ([[3, 1.2, 0, 2.2]] if f == 0 else [[3, 2.2, 1.0, 2.4]]) + [[9, 2.2, 1.0, 2.4], [13.5, 2.2, 1.0, 2.4]])
@@ -260,9 +267,9 @@ func offices() -> void:
 		# Divisórias: corredor central em z -14.6..-12.4
 		wall(Vector2(-46, -14.6), Vector2(-30.2, -14.6), y, UP - 0.25, 0.14, "plaster:bfc6bd", [[4, 1.0, 0, 2.15], [11.5, 1.0, 0, 2.15]])
 		wall(Vector2(-38, -25), Vector2(-38, -14.6), y, UP - 0.25, 0.14, "plaster:bfc6bd")
-		wall(Vector2(-36.6, -12.4), Vector2(-30.2, -12.4), y, UP - 0.25, 0.14, "plaster:bfc6bd", [[3.4, 1.0, 0, 2.15]])
-		wall(Vector2(-36.6, -12.4), Vector2(-36.6, -7), y, UP - 0.25, 0.14, "plaster:bfc6bd")
-		for d: Array in [[Vector3(-42, y, -14.6), 0], [Vector3(-34.5, y, -14.6), 0], [Vector3(-33.2, y, -12.4), 0]]:
+		wall(Vector2(-36.6, split), Vector2(-30.2, split), y, UP - 0.25, 0.14, "plaster:bfc6bd", [[3.4, 1.0, 0, 2.15]])
+		wall(Vector2(-36.6, split), Vector2(-36.6, -7), y, UP - 0.25, 0.14, "plaster:bfc6bd")
+		for d: Array in [[Vector3(-42, y, -14.6), 0], [Vector3(-34.5, y, -14.6), 0], [Vector3(-33.2, y, split), 0]]:
 			frame(1.0, 2.15, d[0], d[1], "wood", 0.2, 0.06)
 			at(d[0], Vector3(0, d[1], 0), func() -> void:
 				thing("door", Vector3(-0.49, 0, 0), 0, {"width": 0.97, "height": 2.12, "look": "wood#9a8266"}))
@@ -273,7 +280,7 @@ func offices() -> void:
 			prop("office_chair", Vector3(p[0], y, p[1]) + back, p[2] + 180 + rand(-50, 50))
 		for p: Array in [[-45.5, -24.2, 90], [-38.4, -20, -90], [-38.4, -19.5, -90], [-37.6, -21, 90], [-37.6, -20.5, 90], [-30.6, -20, -90], [-36.2, -8, 90]]:
 			prop("filing_cabinet", Vector3(p[0], y, p[1]), p[2])
-		prop("locker", Vector3(-31, y, -11.9), 0)
+		prop("locker", Vector3(-31, y, split + 0.5), 0)
 		for z: float in [-20, -13.5]:
 			for x: float in [-42, -34]:
 				var alive := (f == 0 and x == -42 and z == -13.5) or (f == 1 and x == -34)
@@ -313,6 +320,7 @@ func gallery() -> void:
 	var h := 3.2
 	# Escada de dentro do galpão
 	stairs(Vector3(-7.0, DEEP, 6.5), 0, 8.9, -DEEP, 2.6, "concrete", false)
+	solid(Vector3(1.7, 0.4, 3.0), Vector3(-7.2, DEEP - 0.4, 6.5), "concrete_floor", {"bevel": 0.0})
 	for z: float in [4.9, 8.1]:
 		wall(Vector2(-8, z), Vector2(2, z), DEEP, -DEEP - 0.01, 0.2, w)
 		railing(Vector3(-8, 0, z), Vector3(2, 0, z))

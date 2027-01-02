@@ -30,7 +30,6 @@ var mode: Node           # o GameMode em uso
 var player: Node3D
 var _root: Node
 var _run := 0                # cada partida ou menu novo cancela o carregamento anterior
-var _warm: Array = []
 
 
 func setup(root: Node) -> void:
@@ -124,15 +123,7 @@ func _clear() -> void:
 		child.queue_free()
 
 
-## Scripts compilados por duas linhas ao mesmo tempo falham às vezes; estes ficam prontos antes.
-func warm_scripts() -> void:
-	if _warm.is_empty():
-		for path: String in ["res://weapons/materials.gd", "res://weapons/catalog.gd", "res://world/things/things.gd", "res://world/baked_map.gd", "res://ai/bot_spawner.gd", "res://player/player.gd"]:
-			_warm.append(load(path))
-
-
 func _load_async(path: String, from: float, to: float, text: String) -> PackedScene:
-	warm_scripts()
 	if ResourceLoader.load_threaded_request(path) != OK:
 		return load(path) as PackedScene
 	var progress := []
@@ -141,7 +132,9 @@ func _load_async(path: String, from: float, to: float, text: String) -> PackedSc
 		if status == ResourceLoader.THREAD_LOAD_LOADED:
 			return ResourceLoader.load_threaded_get(path)
 		if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			# Falhou no segundo plano: tenta de uma vez, antes de desistir.
+			# Falhou no segundo plano: recolhe a tarefa perdida, senão load() devolve a mesma falha, e tenta de uma vez.
+			ResourceLoader.load_threaded_get(path)
+			print("carregamento em segundo plano falhou; tentando direto: ", path)
 			return load(path) as PackedScene
 		Events.loading_progress.emit(lerpf(from, to, progress[0]), text)
 		await get_tree().process_frame

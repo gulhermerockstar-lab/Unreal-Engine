@@ -11,7 +11,7 @@ var _steps: Array = []
 
 func _begin() -> void:
 	var at: Transform3D = Game.world.points("objective_defesa")[0].global_transform
-	Game.player.respawn(Transform3D(Basis(Vector3.UP, 0.0), at.origin + Vector3(-22, 0.05, -3)))
+	Game.player.respawn(Transform3D(Basis(Vector3.UP, 0.0), at.origin + Vector3(-22, 0.05, 0.4)))
 	Game.player.yaw = -PI * 0.5
 	Game.player.view.infinite = true
 	Game.player.view._tell_ammo()

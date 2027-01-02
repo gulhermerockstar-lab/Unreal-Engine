@@ -3,8 +3,8 @@ extends Node3D
 ## Céu, luz do dia, névoa, chuva e relâmpagos de um mapa.
 
 const PRESETS := {
-	"rain_dusk": {"sun": Vector3(-24, 132, 0), "sun_color": "a9b9cc", "sun_energy": 0.55, "ambient": 1.5, "zenith": "4a545e", "horizon": "8b9399", "glow": "c49a72",
-		"cover": 0.92, "fog": "717a80", "fog_density": 0.0052, "vol": 0.011, "wet": 1.0, "rain": 1.0, "storm": true, "exposure": 1.05, "sat": 0.86},
+	"rain_dusk": {"sun": Vector3(-24, 132, 0), "sun_color": "a9b9cc", "sun_energy": 0.55, "ambient": 2.3, "zenith": "4a545e", "horizon": "8b9399", "glow": "c49a72",
+		"cover": 0.92, "fog": "717a80", "fog_density": 0.0036, "vol": 0.0075, "wet": 1.0, "rain": 1.0, "storm": true, "exposure": 1.05, "sat": 0.86},
 	"overcast": {"sun": Vector3(-48, 60, 0), "sun_color": "d5dbe0", "sun_energy": 0.8, "ambient": 0.9, "zenith": "67717a", "horizon": "aeb5b8", "glow": "c9c5ba",
 		"cover": 0.85, "fog": "9aa2a5", "fog_density": 0.0028, "vol": 0.006, "wet": 0.35, "rain": 0.0, "storm": false, "exposure": 0.95, "sat": 0.9},
 	"night": {"sun": Vector3(-38, 200, 0), "sun_color": "8fa6cf", "sun_energy": 0.16, "ambient": 0.35, "zenith": "0a0e15", "horizon": "1e2833", "glow": "3a3430",
@@ -98,7 +98,8 @@ func apply() -> void:
 	env.sdfgi_use_occlusion = true
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.25
-	env.sdfgi_energy = 1.1
+	# A luz do céu na GI não passa por ambient_light_energy; a mesma força entra por aqui.
+	env.sdfgi_energy = maxf(1.1, float(_look.ambient) * 1.7)
 	env.sdfgi_bounce_feedback = 0.45
 	env.volumetric_fog_enabled = p.fog and full
 	env.volumetric_fog_density = _look.vol

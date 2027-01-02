@@ -67,8 +67,11 @@ func play(config: Dictionary) -> bool:
 	objectives.clear()
 	rows.clear()
 	Game.start(config)
-	return check(await until(func() -> bool: return Game.state == Game.State.PLAYING, 60.0),
-			"a partida começa: %s" % [config])
+	# Carregar leva tempo de relógio, e aqui os quadros simulados passam muito mais depressa.
+	var deadline := Time.get_ticks_msec() + 60000
+	while Game.state != Game.State.PLAYING and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	return check(Game.state == Game.State.PLAYING, "a partida começa: %s" % [config])
 
 
 ## Mata um combatente como se a bala tivesse vindo de outro.

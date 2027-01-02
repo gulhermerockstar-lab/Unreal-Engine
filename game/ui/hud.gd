@@ -350,7 +350,7 @@ func _open_pause() -> void:
 		Game.to_menu()))
 	for node in column.get_children():
 		node.custom_minimum_size.x = 440
-	first.grab_focus.call_deferred()
+	UiKit.focus(first)
 
 
 func _open_settings() -> void:
@@ -383,4 +383,4 @@ func _show_result(result: Dictionary) -> void:
 			Game.restart())
 	var leave := UiKit.button("Sair para o menu", Game.to_menu, true)
 	column.add_child(UiKit.box(false, 14, [again, leave]))
-	again.grab_focus.call_deferred()
+	UiKit.focus(again)

@@ -381,6 +381,8 @@ func _limb(made: Dictionary, bone: String, base: Basis, from: String, to: String
 
 
 func _place_hitboxes() -> void:
+	if _hit_shapes.is_empty():
+		return  # morreu no meio deste mesmo quadro
 	var p := _points
 	(_hit_shapes.head as Node3D).position = p.head + Vector3(0, 0.08, 0)
 	_stretch("chest", p.neck, (p.chest as Vector3).lerp(p.pelvis, 0.5))

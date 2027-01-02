@@ -178,8 +178,15 @@ static func clear(node: Node) -> void:
 static func focus_first(node: Node) -> void:
 	for child in node.find_children("*", "Button", true, false):
 		if not (child as Button).disabled and (child as Button).is_visible_in_tree():
-			(child as Button).grab_focus.call_deferred()
+			focus(child)
 			return
+
+
+## Foco no fim do quadro, se o controle ainda existir até lá.
+static func focus(node: Control) -> void:
+	(func() -> void:
+		if is_instance_valid(node) and node.is_inside_tree():
+			node.grab_focus()).call_deferred()
 
 
 static func clock(seconds: float) -> String:

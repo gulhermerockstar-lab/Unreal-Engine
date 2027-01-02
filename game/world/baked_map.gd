@@ -36,6 +36,13 @@ func prepare() -> void:
 	await get_tree().physics_frame
 	if Graphics.stage():
 		Graphics.stage().scan_cover(bounds)
+	# Os bots só podem pedir caminho depois que o mapa de navegação foi montado, o que acontece em segundo plano.
+	var map := get_world_3d().navigation_map
+	for i in 600:
+		if NavigationServer3D.map_get_iteration_id(map) > 0 and not NavigationServer3D.map_get_regions(map).is_empty() \
+				and NavigationServer3D.map_get_closest_point(map, bounds.get_center()) != Vector3.ZERO:
+			break
+		await get_tree().physics_frame
 	Events.loading_progress.emit(0.86, "Acendendo as luzes")
 	await get_tree().process_frame
 

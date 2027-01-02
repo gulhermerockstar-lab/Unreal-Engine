@@ -62,7 +62,6 @@ func _backdrop() -> void:
 	if Graphics.profile_name() == "muito_baixo" or DisplayServer.get_name() == "headless":
 		return
 	var path: String = Game.MAPS.industrial.scene
-	Game.warm_scripts()
 	ResourceLoader.load_threaded_request(path)
 	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await get_tree().process_frame
@@ -148,7 +147,7 @@ func show_home() -> void:
 	var line := UiKit.box(false, 14, [UiKit.text("Nível %d" % level, 24, UiKit.INK, true), UiKit.bar(float(int(Profile.data.xp) - low) / (high - low), 200, 6), UiKit.text("%d de %d XP" % [int(Profile.data.xp) - low, high - low], 20, UiKit.DIM)])
 	column.add_child(line)
 	_open("", column)
-	play.grab_focus.call_deferred()
+	UiKit.focus(play)
 
 
 func show_play() -> void:
@@ -168,7 +167,7 @@ func show_play() -> void:
 	row.add_child(UiKit.panel(detail))
 	_open("Escolha o modo", row)
 	_fill_mode(detail, modes)
-	(modes.get_node(_last.mode as String) as Control).grab_focus.call_deferred()
+	UiKit.focus(modes.get_node(_last.mode as String))
 
 
 func _fill_mode(detail: VBoxContainer, modes: VBoxContainer) -> void:

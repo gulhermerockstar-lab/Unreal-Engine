@@ -315,7 +315,7 @@ func _can_stand() -> bool:
 	var from := global_position + Vector3.UP * (_capsule.height - 0.3)
 	var query := PhysicsShapeQueryParameters3D.new()
 	var ball := SphereShape3D.new()
-	ball.radius = 0.27
+	ball.radius = 0.22     # mais fina que o corpo: encostar numa parede não impede de levantar
 	query.shape = ball
 	query.collision_mask = Layers.WORLD | Layers.PROPS
 	query.transform.origin = from
