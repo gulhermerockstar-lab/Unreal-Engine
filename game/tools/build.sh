@@ -48,15 +48,16 @@ export/android/android_sdk_path = "$sdk"
 CFG
 fi
 
-# A Web leva as texturas com metade do lado: um quarto do que se baixa antes de jogar. Ela se compila sozinha,
-# noutra pasta, para as duas importações não se desfazerem.
-if [[ " $* " == *" web "* ]] && [ $# -gt 1 ]; then
-  others=(); for t in "$@"; do [ "$t" = web ] || others+=("$t"); done
-  ZC_BUILD="$work/web" ZC_OUT="$out" "$src/tools/build.sh" web
-  set -- "${others[@]}"
-elif [ "${1:-}" = web ]; then
-  find assets/textures -name '*.import' -exec sed -i 's|^process/size_limit=.*|process/size_limit=512|' {} +
+# Cada plataforma leva texturas do seu tamanho: 2048 no Windows, 1024 no celular e 512 na Web, que baixa tudo antes
+# de jogar. Por isso cada tamanho se compila numa pasta, e uma importação não desfaz a outra.
+limit_of() { case $1 in web) echo 512 ;; android|ios) echo 1024 ;; *) echo 0 ;; esac; }
+limit=$(limit_of "$1"); now=(); later=()
+for t in "$@"; do [ "$(limit_of "$t")" = "$limit" ] && now+=("$t") || later+=("$t"); done
+if [ ${#later[@]} -gt 0 ]; then
+  ZC_BUILD="$work/menor" ZC_OUT="$out" "$src/tools/build.sh" "${later[@]}"
+  set -- "${now[@]}"
 fi
+find assets/textures -name '*.import' -exec sed -i "s|^process/size_limit=.*|process/size_limit=$limit|" {} +
 
 "$godot" --headless --path . --import > "$work/import.log" 2>&1 || { tail -40 "$work/import.log"; exit 1; }
 if grep -E -A2 'SCRIPT ERROR|Parse Error' "$work/import.log"; then echo "Falhou: erro de script na importação"; exit 1; fi

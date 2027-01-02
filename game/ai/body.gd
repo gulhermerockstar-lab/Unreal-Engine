@@ -36,6 +36,7 @@ var _action_time := 0.0
 var _action_length := 1.0
 var _hit_shapes := {}
 var _dead := false
+var _has_fingers := false
 var _before := {}
 var _lengths: Array[float] = []
 var _still := 0.0
@@ -50,6 +51,8 @@ func setup(owner_bot: Bot, model_id: String) -> void:
 	model = Assets.model(model_id)
 	if model == null:
 		model = HumanMesh.make_body(model_id)
+	else:
+		_weave(model)
 	model.rotation.y = PI          # os modelos olham para +Z; o jogo, para -Z
 	add_child(model)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
@@ -76,6 +79,9 @@ func setup(owner_bot: Bot, model_id: String) -> void:
 		_joint["ft_" + s] = _rest["foot_" + s].origin
 		_joint["toe_" + s] = _rest["ball_" + s].origin
 	_points = _joint.duplicate()
+	if _bones.has("index_01_l"):
+		_has_fingers = true
+		_close_hands()
 	gun = WeaponCatalog.make_model(bot.weapon.id)
 	add_child(gun)
 	_muzzle = gun.get_node_or_null("Muzzle")
@@ -84,6 +90,42 @@ func setup(owner_bot: Bot, model_id: String) -> void:
 	for mesh: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
 		mesh.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
 		mesh.extra_cull_margin = 0.6
+
+
+## Trama de tecido no equipamento do modelo importado (o material é de todos, muda uma vez só).
+static func _weave(from: Node3D) -> void:
+	for mesh: MeshInstance3D in from.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var paint := mesh.mesh.surface_get_material(i) as BaseMaterial3D
+			if paint == null or paint.detail_enabled or paint.resource_name != "matte":
+				continue
+			paint.detail_enabled = true
+			paint.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+			paint.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+			paint.detail_normal = MaterialLibrary.texture("fabric", "normal")
+			paint.roughness = 0.92
+			paint.metallic_specular = 0.3
+
+
+## Modelos com dedos vêm de mão aberta, palma para baixo: fecha os dedos em volta da arma.
+func _close_hands() -> void:
+	for s: String in SIDES:
+		var side: float = signf(_joint["ha_" + s].x - _joint["el_" + s].x)
+		for finger: String in ["index", "middle", "ring", "pinky", "thumb"]:
+			for k in 3:
+				var bone := "%s_0%d_%s" % [finger, k + 1, s]
+				if not _bones.has(bone):
+					continue
+				var angle: float = [0.95, 1.15, 0.7][k] if finger != "thumb" else [0.35, 0.35, 0.4][k]
+				if finger == "index" and s == "r":
+					angle *= 0.55   # perto do gatilho
+				var axis := Vector3(0, 0, -side)
+				if finger == "thumb":
+					axis = Vector3(0, side * 0.5, -side).normalized()
+				var above := (_rest[_parents[bone]] as Transform3D).basis.orthonormalized()
+				var local := (above.inverse() * axis).normalized()
+				var i: int = _bones[bone]
+				skeleton.set_bone_pose_rotation(i, Quaternion(local, angle) * skeleton.get_bone_rest(i).basis.get_rotation_quaternion())
 
 
 func _make_hitboxes() -> void:
@@ -338,7 +380,8 @@ func _apply() -> void:
 		if not _dead and _posed.has("hand_" + s):
 			var want: Array = _posed["hand_" + s]
 			var reach: Vector3 = (_joint["ha_" + s] - _joint["el_" + s]).normalized()
-			hand = _frame(want[0], want[1], reach, reach.cross(Vector3(0, 0, -1)) * (1.0 if s == "r" else -1.0))
+			var back: Vector3 = -want[1] if _has_fingers else want[1]
+			hand = _frame(want[0], back, reach, reach.cross(Vector3(0, 0, -1)) * (1.0 if s == "r" else -1.0))
 		made["hand_" + s] = Transform3D(hand * _rest["hand_" + s].basis, p["ha_" + s])
 		_limb(made, "thigh_" + s, hips, "hip_" + s, "kn_" + s)
 		_limb(made, "calf_" + s, hips, "kn_" + s, "ft_" + s)

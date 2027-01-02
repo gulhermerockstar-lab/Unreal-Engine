@@ -16,6 +16,8 @@ touch "$work/stamp.new"
 if [ "$cmd" = check ] || [ ! -d .godot ] || [ -n "$(find . -path ./.godot -prune -o -type f -newer "$work/stamp" -print -quit 2>/dev/null)" ]; then
   timeout "${LIMIT:-170}" godot --headless --path . --import 2>&1 | grep -E 'ERROR|WARNING|Parse|at:|res://' | head -60 || true
   mv "$work/stamp.new" "$work/stamp"
+  # As imagens de dentro dos .glb são extraídas na importação.
+  for f in assets/models/*.{jpg,png}; do [ ! -e "$f" ] || [ -e "$src/$f" ] || cp "$f" "$src/$f"; done
   # Identidades e opções de importação nascem na cópia e pertencem ao projeto.
   find . -path ./.godot -prune -o \( -name '*.uid' -o -name '*.import' \) -print | while read -r f; do [ -e "$src/$f" ] || { [ -e "$src/${f%.*}" ] && cp "$f" "$src/$f"; }; done || true
 fi

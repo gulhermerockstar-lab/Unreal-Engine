@@ -99,7 +99,7 @@ func apply() -> void:
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.25
 	# A luz do céu na GI não passa por ambient_light_energy; a mesma força entra por aqui.
-	env.sdfgi_energy = maxf(1.1, float(_look.ambient) * 1.7)
+	env.sdfgi_energy = maxf(1.1, float(_look.ambient) * 4.0)
 	env.sdfgi_bounce_feedback = 0.45
 	env.volumetric_fog_enabled = p.fog and full
 	env.volumetric_fog_density = _look.vol
@@ -113,7 +113,7 @@ func apply() -> void:
 	env.glow_hdr_threshold = 1.1
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if Graphics.method == "gl_compatibility" else Environment.GLOW_BLEND_MODE_SCREEN
 	_attributes.auto_exposure_enabled = full and p.post
-	_attributes.auto_exposure_scale = 0.42
+	_attributes.auto_exposure_scale = 0.5
 	_attributes.auto_exposure_min_sensitivity = 60.0
 	_attributes.auto_exposure_max_sensitivity = 420.0
 	_attributes.auto_exposure_speed = 0.9

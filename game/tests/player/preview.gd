@@ -56,7 +56,8 @@ func _people() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 45
 	add_child(camera)
-	camera.look_at_from_position(Vector3(0.0, 1.35, 4.9), Vector3(0, 0.95, 0))
+	var near := float(_args.get("near", "4.9"))
+	camera.look_at_from_position(Vector3(0.0, 1.35, near), Vector3(0, 1.3 if near < 3.0 else 0.95, 0))
 	camera.make_current()
 	var hub := AiHub.of(self)
 	var acts := ["aim", "walk", "run", "crouch", "reload", "throw", "idle", "dead"]
