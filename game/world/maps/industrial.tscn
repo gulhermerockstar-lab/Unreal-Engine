@@ -1,8 +1,11 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://world/maps/stub.gd" id="1"]
+[ext_resource type="Script" path="res://world/baked_map.gd" id="1"]
+[ext_resource type="PackedScene" path="res://world/maps/baked/industrial.scn" id="2"]
 
 [node name="Industrial" type="Node3D"]
 script = ExtResource("1")
+baked = ExtResource("2")
 map_id = "industrial"
-bounds = AABB(-80, -20, -70, 160, 60, 140)
+bounds = AABB(-80, -8, -62, 160, 60, 124)
+grass = Array[Rect2]([Rect2(-77, -59, 154, 7), Rect2(-77, 52, 154, 7), Rect2(-77, -52, 15, 32), Rect2(-62, -52, 42, 12), Rect2(-77, 40, 14, 12)])

@@ -199,6 +199,9 @@ func prism(outline: Array, depth: float, pos: Vector3, color: String, o := {}) -
 		smooth.append(a.dot(b) > SMOOTH)
 	var half := depth * 0.5
 	var triangles := Geometry2D.triangulate_polygon(inner)
+	if triangles.is_empty():  # chanfro maior que um dente do perfil: a tampa usa o contorno inteiro
+		triangles = Geometry2D.triangulate_polygon(points)
+		inner = points
 	if triangles.is_empty():
 		push_warning("perfil inválido no modelo")
 	for side: float in [-1.0, 1.0]:
@@ -396,11 +399,16 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vect
 		var p := b; b = c; c = p
 		var q := nb; nb = nc; nc = q
 	var flips := _xf.basis.determinant() < 0.0
-	var key := "solid" if PALETTE.has(color) else color
+	# "#rrggbb|aspereza|grão|camuflagem" é uma cor fora da paleta.
+	var custom := color.begins_with("#")
+	var key := "solid" if custom or PALETTE.has(color) else color
 	if not _part.groups.has(key):
 		_part.groups[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "uv": PackedVector2Array(), "uv2": PackedVector2Array()}
 	var g: Dictionary = _part.groups[key]
 	var look: Array = PALETTE.get(color, ["ffffff", 0.1, 0.0, 0.0, 0.0])
+	if custom:
+		var bits := color.split("|")
+		look = [bits[0], float(bits[1]), 0.0, float(bits[2]), float(bits[3]) if bits.size() > 3 else 0.0]
 	var tint := Color(look[0] as String)
 	tint.a = wear
 	var vertices: Array = [[a, na], [c, nc], [b, nb]] if flips else [[a, na], [b, nb], [c, nc]]

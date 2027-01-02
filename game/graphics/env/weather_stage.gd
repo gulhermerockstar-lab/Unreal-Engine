@@ -3,7 +3,7 @@ extends Node3D
 ## Céu, luz do dia, névoa, chuva e relâmpagos de um mapa.
 
 const PRESETS := {
-	"rain_dusk": {"sun": Vector3(-24, 132, 0), "sun_color": "a9b9cc", "sun_energy": 0.55, "ambient": 0.75, "zenith": "39424c", "horizon": "8b9399", "glow": "c49a72",
+	"rain_dusk": {"sun": Vector3(-24, 132, 0), "sun_color": "a9b9cc", "sun_energy": 0.55, "ambient": 1.5, "zenith": "4a545e", "horizon": "8b9399", "glow": "c49a72",
 		"cover": 0.92, "fog": "717a80", "fog_density": 0.0052, "vol": 0.011, "wet": 1.0, "rain": 1.0, "storm": true, "exposure": 1.05, "sat": 0.86},
 	"overcast": {"sun": Vector3(-48, 60, 0), "sun_color": "d5dbe0", "sun_energy": 0.8, "ambient": 0.9, "zenith": "67717a", "horizon": "aeb5b8", "glow": "c9c5ba",
 		"cover": 0.85, "fog": "9aa2a5", "fog_density": 0.0028, "vol": 0.006, "wet": 0.35, "rain": 0.0, "storm": false, "exposure": 0.95, "sat": 0.9},
@@ -63,6 +63,8 @@ func _ready() -> void:
 	sun.visible = _look.sun_energy > 0.0
 	sun.light_angular_distance = 3.0 if _look.cover > 0.6 else 0.5
 	sun.light_volumetric_fog_energy = 1.4
+	# Sol atrás de nuvem não faz um disco no chão molhado.
+	sun.light_specular = 0.12 if _look.cover > 0.6 else 1.0
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
@@ -87,7 +89,7 @@ func apply() -> void:
 	env.tonemap_exposure = float(_look.exposure) * float(Settings.value("brightness"))
 	env.ssao_enabled = p.ao and full
 	env.ssao_radius = 1.6
-	env.ssao_intensity = 2.6
+	env.ssao_intensity = 2.0
 	env.ssil_enabled = p.ssil and full
 	env.ssr_enabled = p.ssr and full
 	env.ssr_max_steps = 48
@@ -110,7 +112,7 @@ func apply() -> void:
 	env.glow_hdr_threshold = 1.1
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if Graphics.method == "gl_compatibility" else Environment.GLOW_BLEND_MODE_SCREEN
 	_attributes.auto_exposure_enabled = full and p.post
-	_attributes.auto_exposure_scale = 0.34
+	_attributes.auto_exposure_scale = 0.42
 	_attributes.auto_exposure_min_sensitivity = 60.0
 	_attributes.auto_exposure_max_sensitivity = 420.0
 	_attributes.auto_exposure_speed = 0.9

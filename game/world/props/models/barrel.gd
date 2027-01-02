@@ -1,8 +1,7 @@
 extends MeshKit
-## Roteiro compatível com o Pagespool (frente em +Z, metros). Malha usada enquanto não há .glb.
 
-func build():
-	lathe([Vector2(0.0, 0.02), Vector2(0.27, 0.02), Vector2(0.28, 0.0), Vector2(0.293, 0.0), Vector2(0.293, 0.02), Vector2(0.283, 0.035), Vector2(0.283, 0.285), Vector2(0.296, 0.3), Vector2(0.283, 0.315), Vector2(0.283, 0.56), Vector2(0.296, 0.575), Vector2(0.283, 0.59), Vector2(0.283, 0.84), Vector2(0.293, 0.855), Vector2(0.293, 0.88), Vector2(0.28, 0.88), Vector2(0.27, 0.86), Vector2(0.0, 0.86)], Vector3.ZERO, "drum", {"sides": 32})
-	cylinder(Vector3(0.18, 0.855, 0), Vector3(0.18, 0.876, 0), 0.035, "steel", {"sides": 14, "bevel": 0.004})
-	box(Vector3(0.045, 0.012, 0.012), Vector3(0.18, 0.874, 0), "steel", {"bevel": 0.002})
-	cylinder(Vector3(-0.19, 0.855, 0), Vector3(-0.19, 0.87, 0), 0.02, "steel", {"sides": 12, "bevel": 0.003})
+
+func build() -> void:
+	lathe([Vector2(0, 0.02), Vector2(0.27, 0.02), Vector2(0.285, 0.0), Vector2(0.292, 0.02), Vector2(0.285, 0.05), Vector2(0.283, 0.27), Vector2(0.296, 0.29), Vector2(0.283, 0.31), Vector2(0.283, 0.56), Vector2(0.296, 0.58), Vector2(0.283, 0.6), Vector2(0.285, 0.83), Vector2(0.293, 0.86), Vector2(0.285, 0.88), Vector2(0.272, 0.875), Vector2(0.27, 0.85), Vector2(0, 0.85)], Vector3.ZERO, "drum", {"sides": 28})
+	cylinder(Vector3(0.17, 0.85, 0), Vector3(0.17, 0.874, 0), 0.034, "steel", {"bevel": 0.006})
+	cylinder(Vector3(-0.19, 0.85, 0.05), Vector3(-0.19, 0.866, 0.05), 0.018, "steel", {"bevel": 0.004})

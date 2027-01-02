@@ -30,6 +30,6 @@ shot)
   # Um desenho por vez na máquina inteira: cada um já usa todos os núcleos.
   flock /tmp/zona-cinza-gpu timeout "${LIMIT:-110}" xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-method "$method" "${driver[@]}" \
     --resolution "${RES:-800x450}" --audio-driver Dummy --fixed-fps 30 --quit-after "${FRAMES:-15}" --write-movie "$work/f/f.png" "$@" 2>&1 \
-    | grep -E 'ERROR|WARNING|at:|SCRIPT|^>' | head -40 || true
+    | grep -E 'ERROR|WARNING|at:|SCRIPT|^>' | grep -vE 'leaked|Leaked|PagedAlloc|paged_alloc|utilities.cpp|_free_rids' | awk '!seen[$0]++' | head -40 || true
   last=$(ls "$work"/f/f*.png | tail -1); cp "$last" "$out"; echo "foto: $out" ;;
 esac

@@ -60,3 +60,14 @@ textures/vram_compression/import_etc2_astc=true
 occlusion_culling/use_occlusion_culling=true
 lights_and_shadows/use_physical_light_units=false
 anti_aliasing/quality/use_debanding=true
+
+[navigation]
+
+3d/default_cell_height=0.15
+
+[shader_globals]
+
+vm_zoom={
+"type": "float",
+"value": 1.0
+}
