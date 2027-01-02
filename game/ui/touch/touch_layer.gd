@@ -174,6 +174,6 @@ func _draw() -> void:
 		draw_circle(at, r, Color(UiKit.MARK if held else Color.BLACK, (0.5 if held else 0.3) * alpha))
 		draw_arc(at, r, 0, TAU, 48, Color(UiKit.MARK if main else UiKit.INK, (0.85 if main else 0.45) * alpha), 2.0, true)
 		var words: String = LAYOUT[id][0]
-		var tall := int(clampf(r * 0.44, 17, 28))
+		var tall := int(clampf(r * 0.46, 20, 30))
 		var wide := face.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x
 		draw_string(face, at + Vector2(-wide * 0.5, tall * 0.34), words, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, Color(UiKit.INK, 0.92 * alpha))

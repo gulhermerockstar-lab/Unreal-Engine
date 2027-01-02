@@ -4,12 +4,13 @@ extends RefCounted
 ## A mão esquerda é o espelho da direita.
 
 const GLOVES := [["Grafite", "2b2c2e", "1a1a1b"], ["Areia", "7a6a4f", "4a3f2f"], ["Oliva", "434a35", "23261c"], ["Couro", "4d3323", "2a1b13"]]
-const SLEEVES := [["Cinza", "4c5154"], ["Oliva", "4b5138"], ["Areia", "7d6d51"], ["Marinho", "2b3644"], ["Preto", "222325"]]
+const SLEEVES := [["Cinza", "383c3f"], ["Oliva", "4b5138"], ["Areia", "7d6d51"], ["Marinho", "2b3644"], ["Preto", "222325"]]
 
 
 class Hand extends ModelKit:
 	var radius := 0.017
 	var trigger := false
+	var along := false          # polegar deitado ao longo do guarda-mão
 	var cloth := ""
 	var pad := ""
 
@@ -46,8 +47,11 @@ class Hand extends ModelKit:
 			# Reforço dos nós
 			var knuckle := 1.12
 			ball_like(Vector3(sin(knuckle) * (radius + 0.019), y, cos(knuckle) * (radius + 0.019)), Vector3(0.0062, 0.0092, 0.011), pad)
-		# Polegar: abraça pelo outro lado, apontando para a frente
-		_finger([Vector3(-radius * 0.5 - 0.008, 0.022, radius + 0.010), Vector3(-radius - 0.014, 0.034, radius * 0.45), Vector3(-radius - 0.011, 0.041, -0.014), Vector3(-radius - 0.006, 0.043, -0.034)], 0.0108)
+		# Polegar: deitado para a frente no guarda-mão, ou abraçando o punho
+		if along:
+			ball_like(Vector3(-radius * 0.75 - 0.006, 0.014, radius * 0.72 + 0.004), Vector3(0.014, 0.026, 0.016), cloth)
+			_finger([Vector3(-radius * 0.72 - 0.006, 0.012, radius * 0.85), Vector3(-radius - 0.008, 0.038, radius * 0.50), Vector3(-radius - 0.009, 0.062, radius * 0.22), Vector3(-radius - 0.007, 0.082, radius * 0.05)], 0.0104)
+		else: _finger([Vector3(-radius * 0.5 - 0.008, 0.022, radius + 0.010), Vector3(-radius - 0.014, 0.034, radius * 0.45), Vector3(-radius - 0.011, 0.041, -0.014), Vector3(-radius - 0.006, 0.043, -0.034)], 0.0108)
 		# Punho da luva com a tira de velcro
 		var wrist := Vector3(-0.004, -0.004, radius + 0.022)
 		var cuff: Array = []
@@ -86,7 +90,7 @@ class Hand extends ModelKit:
 			var t := float(i) / n
 			var c := curve.sample_baked(length * t)
 			var d := (curve.sample_baked(minf(length * t + 0.002, length)) - curve.sample_baked(maxf(length * t - 0.002, 0.0))).normalized()
-			var u := d.cross(Vector3.UP).normalized()
+			var u := d.cross(Vector3.BACK if along and absf(d.y) > 0.5 else Vector3.UP).normalized()
 			if u.length() < 0.1:
 				u = Vector3.RIGHT
 			var v := u.cross(d)
@@ -106,7 +110,7 @@ class Forearm extends ModelKit:
 		for i in 30:
 			var t := i / 29.0
 			var ring: Array = []
-			var r := lerpf(0.034, 0.056, smoothstep(0.0, 0.75, t))
+			var r := lerpf(0.033, 0.049, smoothstep(0.0, 0.75, t))
 			# Dobras do tecido, mais fundas perto do punho
 			r += 0.0024 * sin(t * 47.0) * (1.0 - t) + 0.0016 * sin(t * 83.0 + 1.0)
 			if i <= 1:
@@ -119,13 +123,14 @@ class Forearm extends ModelKit:
 		loft(rings, cloth)
 
 
-static func hand(left: bool, radius: float, look: Dictionary, trigger := false) -> Node3D:
+static func hand(left: bool, radius: float, look: Dictionary, trigger := false, along := false) -> Node3D:
 	var kit := Hand.new()
 	var tone: Array = GLOVES[clampi(int(look.get("gloves", 0)), 0, GLOVES.size() - 1)]
 	kit.cloth = "#%s|0.82|1.0" % tone[1]
 	kit.pad = "#%s|0.6|1.0" % tone[2]
 	kit.radius = radius
 	kit.trigger = trigger
+	kit.along = along
 	var node: Node3D
 	if left:
 		kit._xf = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO)

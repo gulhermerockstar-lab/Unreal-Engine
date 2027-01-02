@@ -64,7 +64,7 @@ func _ready() -> void:
 	sun.light_angular_distance = 3.0 if _look.cover > 0.6 else 0.5
 	sun.light_volumetric_fog_energy = 1.4
 	# Sol atrás de nuvem não faz um disco no chão molhado.
-	sun.light_specular = 0.12 if _look.cover > 0.6 else 1.0
+	sun.light_specular = 0.0 if _look.cover > 0.6 else 1.0
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2

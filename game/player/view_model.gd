@@ -57,7 +57,7 @@ func _ready() -> void:
 	add_child(_rig)
 	add_child(_flash)
 	_right = HandModels.hand(false, 0.0165, Profile.data.look, true)
-	_left = HandModels.hand(true, 0.0255, Profile.data.look)
+	_left = HandModels.hand(true, 0.0255, Profile.data.look, false, true)
 	_right_arm = HandModels.forearm(Profile.data.look)
 	_left_arm = HandModels.forearm(Profile.data.look)
 	for part: Node3D in [_right, _left, _right_arm, _left_arm]:

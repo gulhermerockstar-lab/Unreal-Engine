@@ -86,7 +86,7 @@ func iron_sights(rear: float, front: float, y: float, h: float) -> void:
 		box(Vector3(0.024, 0.009, 0.022), Vector3(0, y, rear), "black")
 		mirror(func() -> void:
 			box(Vector3(0.0035, h - 0.006, 0.010), Vector3(0.0085, y + 0.007, rear), "black", {"taper": Vector2(1.0, 0.7)}))
-		lathe([Vector2(0.0030, -0.0015), Vector2(0.0075, -0.0015), Vector2(0.0082, -0.0008), Vector2(0.0082, 0.0008), Vector2(0.0075, 0.0015), Vector2(0.0030, 0.0015), Vector2(0.0030, -0.0015)],
+		lathe([Vector2(0.0056, -0.0012), Vector2(0.0073, -0.0012), Vector2(0.0078, -0.0006), Vector2(0.0078, 0.0006), Vector2(0.0073, 0.0012), Vector2(0.0056, 0.0012), Vector2(0.0056, -0.0012)],
 			Vector3(0, y + h, rear), "black", {"rot": Vector3(90, 0, 0), "sides": 28})
 		cylinder(Vector3(0.010, y + 0.013, rear), Vector3(0.0165, y + 0.013, rear), 0.005, "black", {"sides": 16})
 		box(Vector3(0.022, 0.009, 0.020), Vector3(0, y, front), "black")

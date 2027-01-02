@@ -19,7 +19,7 @@ func _ready() -> void:
 	var middle := UiKit.box(true, 12)
 	var holder := SubViewportContainer.new()
 	holder.stretch = true
-	holder.custom_minimum_size = Vector2(640, 330)
+	holder.custom_minimum_size = Vector2(1040, 400)
 	holder.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			_auto = false
@@ -32,7 +32,7 @@ func _ready() -> void:
 	_light_stage()
 	middle.add_child(holder)
 	_detail = UiKit.box(true, 10)
-	middle.add_child(UiKit.scroll(_detail, Vector2(640, 290)))
+	middle.add_child(UiKit.scroll(_detail, Vector2(1040, 240)))
 	add_child(middle)
 	_refresh()
 	UiKit.focus_first(_list)
@@ -56,7 +56,7 @@ func _light_stage() -> void:
 		_stage.add_child(light)
 	var camera := Camera3D.new()
 	camera.position = Vector3(0, 0.02, 1.0)
-	camera.fov = 42
+	camera.fov = 38
 	_stage.add_child(camera)
 	_stage.add_child(_turn)
 
@@ -115,9 +115,9 @@ func _show_weapon() -> void:
 	var data := WeaponCatalog.with_attachments(id, pieces)
 	UiKit.clear(_turn)
 	var model := WeaponCatalog.make_model(id, pieces, int(Profile.data.look.camo))
-	model.position = Vector3(0, -0.07, 0.24 if data.kind != "pistol" else 0.03)
+	model.position = Vector3(0, -0.03, 0.2 if data.kind != "pistol" else 0.03)
 	_turn.add_child(model)
-	_turn.scale = Vector3.ONE * {"pistol": 2.3, "smg": 1.15, "sniper": 0.72}.get(data.kind, 0.92)
+	_turn.scale = Vector3.ONE * {"pistol": 2.6, "smg": 1.5, "sniper": 1.05}.get(data.kind, 1.3)
 	UiKit.clear(_detail)
 	_detail.add_child(UiKit.text(data.display_name, 34, UiKit.INK, true))
 	var bars := GridContainer.new()

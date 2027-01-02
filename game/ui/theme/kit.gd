@@ -160,7 +160,11 @@ static func scroll(child: Control, size: Vector2) -> ScrollContainer:
 	node.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	node.follow_focus = true
 	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	node.add_child(child)
+	var room := MarginContainer.new()
+	room.add_theme_constant_override("margin_right", 20)
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.add_child(child)
+	node.add_child(room)
 	return node
 
 
